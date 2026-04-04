@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -251,155 +252,162 @@ export default function ReviewScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={handleSkip} style={styles.backButton}>
-          <Text style={styles.backText}>← Back to Map</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Review Your Goose</Text>
-      </View>
-
-      <ScrollView
-        style={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.content}>
-          <Text style={styles.gooseInfo}>
-            You redeemed the {parsedEgg.goose_theme} goose from{" "}
-            {parsedEgg.biz_name}!
-          </Text>
-
-          {/* Points Breakdown */}
-          <View style={styles.pointsSection}>
-            <Text style={styles.pointsTitle}>Points You'll Earn</Text>
-
-            <View style={styles.pointsBreakdown}>
-              <View style={styles.pointsRow}>
-                <View>
-                  <Text style={styles.pointsLabel}>Base Points</Text>
-                  <Text style={styles.pointsDescription}>
-                    From redeeming egg
-                  </Text>
-                </View>
-                <Text style={styles.pointsValue}>{basePoints}</Text>
-              </View>
-
-              <View style={styles.pointsDivider} />
-
-              <View style={styles.pointsRow}>
-                <View>
-                  <Text style={styles.pointsLabel}>Review Bonus</Text>
-                  <Text style={styles.pointsDescription}>
-                    2x points for review
-                  </Text>
-                </View>
-                <Text style={styles.pointsValue}>{basePoints}</Text>
-              </View>
-
-              <View style={styles.pointsDivider} />
-
-              <View style={styles.pointsRow}>
-                <Text style={styles.totalLabel}>Total Points</Text>
-                <Text style={styles.totalValue}>{totalPoints}</Text>
-              </View>
-            </View>
-
-            <View style={styles.bonusAlert}>
-              <Text style={styles.bonusText}>
-                ✨ Double your points by submitting a review!
-              </Text>
-            </View>
+      <SafeAreaView style={styles.safeArea}>
+        <ScrollView
+          style={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Page Header */}
+          <View style={styles.pageHeader}>
+            <Text style={styles.pageLabel}>Almost there...</Text>
+            <Text style={styles.pageTitle}>Review Your Goose</Text>
           </View>
 
-          <Text style={styles.label}>Rating (1-5):</Text>
-          <View style={styles.ratingContainer}>
-            {[1, 2, 3, 4, 5].map((star) => (
-              <TouchableOpacity
-                key={star}
-                onPress={() => setRating(star)}
-                style={styles.starButton}
-              >
-                <Text
-                  style={[styles.star, rating >= star && styles.starSelected]}
+          <View style={styles.content}>
+            <Text style={styles.gooseInfo}>
+              You redeemed the {parsedEgg.goose_theme} goose from{" "}
+              {parsedEgg.biz_name}!
+            </Text>
+
+            {/* Points Breakdown */}
+            <View style={styles.pointsSection}>
+              <Text style={styles.pointsTitle}>Points You'll Earn</Text>
+
+              <View style={styles.pointsBreakdown}>
+                <View style={styles.pointsRow}>
+                  <View>
+                    <Text style={styles.pointsLabel}>Base Points</Text>
+                    <Text style={styles.pointsDescription}>
+                      From redeeming egg
+                    </Text>
+                  </View>
+                  <Text style={styles.pointsValue}>{basePoints}</Text>
+                </View>
+
+                <View style={styles.pointsDivider} />
+
+                <View style={styles.pointsRow}>
+                  <View>
+                    <Text style={styles.pointsLabel}>Review Bonus</Text>
+                    <Text style={styles.pointsDescription}>
+                      2x points for review
+                    </Text>
+                  </View>
+                  <Text style={styles.pointsValue}>{basePoints}</Text>
+                </View>
+
+                <View style={styles.pointsDivider} />
+
+                <View style={styles.pointsRow}>
+                  <Text style={styles.totalLabel}>Total Points</Text>
+                  <Text style={styles.totalValue}>{totalPoints}</Text>
+                </View>
+              </View>
+
+              <View style={styles.bonusAlert}>
+                <Text style={styles.bonusText}>
+                  ✨ Double your points by submitting a review!
+                </Text>
+              </View>
+            </View>
+
+            <Text style={styles.label}>Rating (1-5):</Text>
+            <View style={styles.ratingContainer}>
+              {[1, 2, 3, 4, 5].map((star) => (
+                <TouchableOpacity
+                  key={star}
+                  onPress={() => setRating(star)}
+                  style={styles.starButton}
                 >
-                  ★
+                  <Text
+                    style={[styles.star, rating >= star && styles.starSelected]}
+                  >
+                    ★
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Text style={styles.label}>Review (optional):</Text>
+            <TextInput
+              style={styles.textInput}
+              multiline
+              numberOfLines={4}
+              placeholder="Share your thoughts about this goose..."
+              value={body}
+              onChangeText={setBody}
+              maxLength={500}
+            />
+
+            {/* Image Section */}
+            <Text style={styles.label}>Add a Photo (optional):</Text>
+            <View style={styles.imageButtonContainer}>
+              <TouchableOpacity
+                style={[
+                  styles.imageButton,
+                  imageLoading && styles.disabledButton,
+                ]}
+                onPress={handleTakePhoto}
+                disabled={imageLoading || submitting}
+              >
+                <Text style={styles.imageButtonText}>📷 Take Photo</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.imageButton,
+                  imageLoading && styles.disabledButton,
+                ]}
+                onPress={handlePickFromGallery}
+                disabled={imageLoading || submitting}
+              >
+                <Text style={styles.imageButtonText}>🖼️ Pick from Gallery</Text>
+              </TouchableOpacity>
+            </View>
+
+            {imageUri && (
+              <View style={styles.selectedImageContainer}>
+                <Image
+                  source={{ uri: imageUri }}
+                  style={styles.selectedImage}
+                />
+                <TouchableOpacity
+                  style={styles.removeImageButton}
+                  onPress={() => setImageUri(null)}
+                >
+                  <Text style={styles.removeImageText}>✕</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {imageLoading && (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="large" color="#007AFF" />
+                <Text style={styles.loadingText}>Processing image...</Text>
+              </View>
+            )}
+
+            <View style={styles.buttonContainer}>
+              <TouchableOpacity style={styles.skipButton} onPress={handleSkip}>
+                <Text style={styles.skipText}>Skip Review</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.submitButton,
+                  submitting && styles.disabledButton,
+                ]}
+                onPress={handleSubmitReview}
+                disabled={submitting}
+              >
+                <Text style={styles.submitText}>
+                  {submitting ? "Submitting..." : "Submit Review"}
                 </Text>
               </TouchableOpacity>
-            ))}
-          </View>
-
-          <Text style={styles.label}>Review (optional):</Text>
-          <TextInput
-            style={styles.textInput}
-            multiline
-            numberOfLines={4}
-            placeholder="Share your thoughts about this goose..."
-            value={body}
-            onChangeText={setBody}
-            maxLength={500}
-          />
-
-          {/* Image Section */}
-          <Text style={styles.label}>Add a Photo (optional):</Text>
-          <View style={styles.imageButtonContainer}>
-            <TouchableOpacity
-              style={[
-                styles.imageButton,
-                imageLoading && styles.disabledButton,
-              ]}
-              onPress={handleTakePhoto}
-              disabled={imageLoading || submitting}
-            >
-              <Text style={styles.imageButtonText}>📷 Take Photo</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.imageButton,
-                imageLoading && styles.disabledButton,
-              ]}
-              onPress={handlePickFromGallery}
-              disabled={imageLoading || submitting}
-            >
-              <Text style={styles.imageButtonText}>🖼️ Pick from Gallery</Text>
-            </TouchableOpacity>
-          </View>
-
-          {imageUri && (
-            <View style={styles.selectedImageContainer}>
-              <Image source={{ uri: imageUri }} style={styles.selectedImage} />
-              <TouchableOpacity
-                style={styles.removeImageButton}
-                onPress={() => setImageUri(null)}
-              >
-                <Text style={styles.removeImageText}>✕</Text>
-              </TouchableOpacity>
             </View>
-          )}
-
-          {imageLoading && (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color="#007AFF" />
-              <Text style={styles.loadingText}>Processing image...</Text>
-            </View>
-          )}
-
-          <View style={styles.buttonContainer}>
-            <TouchableOpacity style={styles.skipButton} onPress={handleSkip}>
-              <Text style={styles.skipText}>Skip Review</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.submitButton, submitting && styles.disabledButton]}
-              onPress={handleSubmitReview}
-              disabled={submitting}
-            >
-              <Text style={styles.submitText}>
-                {submitting ? "Submitting..." : "Submit Review"}
-              </Text>
-            </TouchableOpacity>
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </SafeAreaView>
     </View>
   );
 }
@@ -407,54 +415,57 @@ export default function ReviewScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f5f5f5",
+    backgroundColor: "#FFFBFF",
+  },
+  safeArea: {
+    flex: 1,
   },
   scrollContent: {
     flex: 1,
   },
-  header: {
-    backgroundColor: "#fff",
-    paddingTop: 50,
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: "#e0e0e0",
+  pageHeader: {
+    paddingHorizontal: 24,
+    paddingVertical: 24,
   },
-  backButton: {
-    marginBottom: 10,
+  pageLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#426982",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+    marginBottom: 4,
   },
-  backText: {
-    fontSize: 16,
-    color: "#007AFF",
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    textAlign: "center",
+  pageTitle: {
+    fontSize: 36,
+    fontWeight: "800",
+    color: "#383A1A",
   },
   content: {
     flex: 1,
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
   },
   gooseInfo: {
-    fontSize: 18,
+    fontSize: 16,
     textAlign: "center",
     marginBottom: 24,
-    color: "#333",
+    color: "#383A1A",
     fontWeight: "600",
   },
   pointsSection: {
     marginBottom: 28,
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFBFF",
     borderRadius: 12,
     padding: 16,
     borderLeftWidth: 4,
-    borderLeftColor: "#FFD700",
+    borderLeftColor: "#007257",
+    borderWidth: 1,
+    borderColor: "rgba(0, 114, 87, 0.1)",
   },
   pointsTitle: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#333",
+    color: "#383A1A",
     marginBottom: 16,
     textAlign: "center",
   },
@@ -470,42 +481,42 @@ const styles = StyleSheet.create({
   pointsLabel: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#333",
+    color: "#383A1A",
   },
   pointsDescription: {
     fontSize: 12,
-    color: "#666",
+    color: "#656743",
     marginTop: 2,
   },
   pointsValue: {
     fontSize: 18,
     fontWeight: "700",
-    color: "#FFD700",
+    color: "#007257",
   },
   pointsDivider: {
     height: 1,
-    backgroundColor: "#e0e0e0",
+    backgroundColor: "rgba(0, 114, 87, 0.1)",
   },
   totalLabel: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#333",
+    color: "#383A1A",
   },
   totalValue: {
     fontSize: 22,
     fontWeight: "800",
-    color: "#4CAF50",
+    color: "#007257",
   },
   bonusAlert: {
-    backgroundColor: "#FFF8E1",
+    backgroundColor: "rgba(137, 240, 203, 0.2)",
     borderRadius: 8,
     padding: 12,
     borderLeftWidth: 3,
-    borderLeftColor: "#FFB300",
+    borderLeftColor: "#007257",
   },
   bonusText: {
     fontSize: 13,
-    color: "#8B6F47",
+    color: "#004533",
     fontWeight: "600",
     textAlign: "center",
   },
@@ -513,7 +524,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
     marginBottom: 10,
-    color: "#333",
+    color: "#383A1A",
   },
   ratingContainer: {
     flexDirection: "row",
@@ -528,18 +539,19 @@ const styles = StyleSheet.create({
     color: "#ddd",
   },
   starSelected: {
-    color: "#FFD700",
+    color: "#007257",
   },
   textInput: {
     borderWidth: 1,
-    borderColor: "#ddd",
+    borderColor: "rgba(0, 114, 87, 0.2)",
     borderRadius: 8,
     padding: 12,
     fontSize: 16,
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFBFF",
     minHeight: 100,
     textAlignVertical: "top",
     marginBottom: 20,
+    color: "#383A1A",
   },
   imageButtonContainer: {
     flexDirection: "row",
@@ -548,7 +560,7 @@ const styles = StyleSheet.create({
   },
   imageButton: {
     flex: 1,
-    backgroundColor: "#007AFF",
+    backgroundColor: "#007257",
     paddingVertical: 12,
     borderRadius: 8,
     alignItems: "center",
@@ -594,7 +606,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: 10,
-    color: "#666",
+    color: "#656743",
     fontSize: 14,
   },
   buttonContainer: {
@@ -607,7 +619,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#fff",
     borderWidth: 1,
-    borderColor: "#ddd",
+    borderColor: "rgba(0, 114, 87, 0.2)",
     paddingVertical: 15,
     borderRadius: 8,
     marginRight: 10,
@@ -615,18 +627,19 @@ const styles = StyleSheet.create({
   },
   skipText: {
     fontSize: 16,
-    color: "#666",
+    color: "#426982",
+    fontWeight: "600",
   },
   submitButton: {
     flex: 1,
-    backgroundColor: "#4CAF50",
+    backgroundColor: "#007257",
     paddingVertical: 15,
     borderRadius: 8,
     marginLeft: 10,
     alignItems: "center",
   },
   disabledButton: {
-    backgroundColor: "#ccc",
+    backgroundColor: "rgba(0, 114, 87, 0.4)",
   },
   submitText: {
     fontSize: 16,
