@@ -217,7 +217,6 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
-    marginTop: 56,
   },
   header: {
     flexDirection: "row",
@@ -225,14 +224,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: "rgba(255, 251, 255, 0.98)",
+    backgroundColor: "rgba(255, 251, 255, 0.7)",
     borderBottomWidth: 1,
     borderBottomColor: "rgba(0, 0, 0, 0.05)",
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 100,
   },
   headerTitle: {
     fontSize: 20,
