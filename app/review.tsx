@@ -15,6 +15,22 @@ import {
 } from "react-native";
 import { supabase } from "../lib/supabase";
 
+// Mapping of goose themes to asset URLs
+const GOOSE_THEME_ASSETS: { [key: string]: string } = {
+  Coffee: "https://api.dicebear.com/7.x/bottts/png?seed=barista&scale=80",
+  Startup: "https://api.dicebear.com/7.x/bottts/png?seed=tech&scale=80",
+  Food: "https://api.dicebear.com/7.x/bottts/png?seed=taco&scale=80",
+  University: "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/tower.png",
+  Mystery: "https://api.dicebear.com/7.x/bottts/png?seed=gold&scale=80",
+};
+
+const getGooseAssetUrl = (theme: string): string => {
+  return (
+    GOOSE_THEME_ASSETS[theme] ||
+    "https://api.dicebear.com/7.x/bottts/png?seed=default&scale=80"
+  );
+};
+
 export default function ReviewScreen() {
   const router = useRouter();
   const { egg } = useLocalSearchParams();
@@ -222,10 +238,13 @@ export default function ReviewScreen() {
       }
 
       if (unlockData) {
+        const assetUrl = getGooseAssetUrl(parsedEgg.goose_theme);
+
         const { error: gooseError } = await supabase.from("geese").insert({
           user_id: user.id,
           egg_id: parsedEgg.id,
           unlock_id: unlockData.id,
+          asset_url: assetUrl,
         });
 
         if (gooseError) {
