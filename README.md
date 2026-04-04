@@ -1,50 +1,69 @@
-# Welcome to your Expo app 👋
+# Wild Goose Chase
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Mobile app built with [Expo](https://expo.dev) and [React Native](https://reactnative.dev), using [Expo Router](https://docs.expo.dev/router/introduction/) for file-based routing and [Supabase](https://supabase.com) for the backend.
 
-## Get started
+## Requirements
 
-1. Install dependencies
+- Node.js (LTS recommended)
+- npm
+
+For device testing: [Expo Go](https://expo.dev/go), or a local [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/) / [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/).
+
+## Setup
+
+1. Install dependencies:
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. Configure environment variables. Create a `.env` file in the project root with:
 
-   ```bash
-   npx expo start
-   ```
+   - `EXPO_PUBLIC_SUPABASE_URL` — your Supabase project URL
+   - `EXPO_PUBLIC_SUPABASE_ANON_KEY` — your Supabase anonymous (publishable) key
 
-In the output, you'll find options to open the app in a
+   The app reads these in `lib/supabase.ts`.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run the app
 
 ```bash
-npm run reset-project
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Or use `npm start`. From the dev server UI you can open the app in Expo Go, a simulator/emulator, or a [development build](https://docs.expo.dev/develop/development-builds/introduction/).
+
+Platform-specific shortcuts:
+
+```bash
+npm run android
+npm run ios
+npm run web
+```
+
+## Project layout
+
+- `app/` — screens and routes (Expo Router)
+- `lib/` — shared clients and utilities (including Supabase)
+- `supabase/` — SQL schema and migrations for the database
+
+Edit files under `app/` to change UI and navigation.
+
+## Scripts
+
+| Command | Description |
+|--------|-------------|
+| `npm start` | Start the Expo dev server |
+| `npm run android` / `ios` / `web` | Start with a specific platform |
+| `npm run lint` | Run ESLint (Expo config) |
+| `npm run reset-project` | Move starter code to `app-example` and create a fresh `app/` directory |
 
 ## Learn more
 
-To learn more about developing your project with Expo, look at the following resources:
+- [Expo documentation](https://docs.expo.dev/)
+- [Expo Router](https://docs.expo.dev/router/introduction/)
+- [Supabase JavaScript client](https://supabase.com/docs/reference/javascript/introduction)
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Community
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [Expo on GitHub](https://github.com/expo/expo)
+- [Expo Discord](https://chat.expo.dev)
