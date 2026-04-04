@@ -253,6 +253,7 @@ $$;
 -- ============================================================
 -- HELPER: nearby eggs (PostGIS)
 -- Returns active eggs within radius_m of a given lat/lng
+-- Used to determine the number of nearby pins that appear on the screen
 -- ============================================================
 
 create or replace function public.get_nearby_eggs(

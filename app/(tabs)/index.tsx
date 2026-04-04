@@ -1,51 +1,89 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, View, Text, Alert } from 'react-native';
-import MapView, { Marker, Callout } from 'react-native-maps';
-import * as Location from 'expo-location';
-import { supabase } from '../../lib/supabase';
+import * as Location from "expo-location";
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { Alert, StyleSheet, Text, View } from "react-native";
+import MapView, { Callout, Marker } from "react-native-maps";
+import { supabase } from "../../lib/supabase";
 
 export default function MapScreen() {
   const [eggs, setEggs] = useState<any[]>([]);
-  const [location, setLocation] = useState<Location.LocationObject | null>(null);
+  const [location, setLocation] = useState<Location.LocationObject | null>(
+    null,
+  );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const router = useRouter();
 
   useEffect(() => {
     (async () => {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        setErrorMsg('Permission to access location was denied');
+      if (status !== "granted") {
+        setErrorMsg("Permission to access location was denied");
         return;
       }
 
       const currentLocation = await Location.getCurrentPositionAsync({});
       setLocation(currentLocation);
 
-      fetchNearbyEggs(currentLocation.coords.latitude, currentLocation.coords.longitude);
+      fetchNearbyEggs(
+        currentLocation.coords.latitude,
+        currentLocation.coords.longitude,
+      );
     })();
   }, []);
 
   const fetchNearbyEggs = async (userLat: number, userLng: number) => {
-    const { data, error } = await supabase.rpc('get_nearby_eggs', {
+    const { data, error } = await supabase.rpc("get_nearby_eggs", {
       p_lat: userLat,
       p_lng: userLng,
-      p_radius_m: 10000, 
+      p_radius_m: 10000,
     });
 
     if (error) {
-      console.error('Error fetching eggs:', error);
+      console.error("Error fetching eggs:", error);
     } else if (data) {
       setEggs(data);
     }
   };
 
   // NEW: The function that runs when they successfully click a redeemable goose
-  const handleRedeem = (egg: any) => {
-    Alert.alert(
-      "Goose Unlocked! 🎉", 
-      `You successfully redeemed the ${egg.goose_theme} goose from ${egg.biz_name}!`,
-      [{ text: "Awesome!" }]
-    );
-    // You can add your Supabase 'insert into egg_unlocks' logic right here later!
+  const handleRedeem = async (egg: any) => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        Alert.alert("Error", "Please sign in to redeem");
+        return;
+      }
+
+      const { data, error } = await supabase.rpc("unlock_egg", {
+        p_user_id: user.id,
+        p_egg_id: egg.id,
+      });
+
+      if (error) {
+        console.error("Redeem error:", error);
+        Alert.alert("Error", "Failed to redeem. Please try again.");
+        return;
+      }
+
+      if (data === 0) {
+        Alert.alert(
+          "Already Redeemed",
+          "You have already redeemed this goose.",
+        );
+        return;
+      }
+
+      // Success! Navigate to review screen
+      router.push({
+        pathname: "/review",
+        params: { egg: JSON.stringify(egg) },
+      });
+    } catch (err) {
+      console.error("Redeem error:", err);
+      Alert.alert("Error", "Failed to redeem. Please try again.");
+    }
   };
 
   if (errorMsg) {
@@ -79,13 +117,17 @@ export default function MapScreen() {
             {/* NEW: Added onPress to the Callout. It only triggers the redeem 
               function if they are within 0.31 miles (500 meters).
             */}
-            <Callout 
-              tooltip 
-              onPress={() => egg.distance_miles <= 0.31 ? handleRedeem(egg) : null}
+            <Callout
+              tooltip
+              onPress={() =>
+                egg.distance_miles <= 0.31 ? handleRedeem(egg) : null
+              }
             >
               <View style={styles.calloutContainer}>
                 <Text style={styles.calloutTitle}>{egg.biz_name}</Text>
-                <Text style={styles.calloutDescription}>{egg.biz_description}</Text>
+                <Text style={styles.calloutDescription}>
+                  {egg.biz_description}
+                </Text>
                 <Text style={styles.calloutMeta}>
                   🪿 {egg.goose_theme} • {egg.distance_miles} miles away
                 </Text>
@@ -93,11 +135,15 @@ export default function MapScreen() {
                 {/* NEW: Conditional UI for the Redeem Button */}
                 {egg.distance_miles <= 0.31 ? (
                   <View style={styles.redeemButton}>
-                    <Text style={styles.redeemText}>🔓 Tap to Redeem Goose!</Text>
+                    <Text style={styles.redeemText}>
+                      🔓 Tap to Redeem Goose!
+                    </Text>
                   </View>
                 ) : (
                   <View style={styles.lockedButton}>
-                    <Text style={styles.lockedText}>🔒 Get within 500m to redeem</Text>
+                    <Text style={styles.lockedText}>
+                      🔒 Get within 500m to redeem
+                    </Text>
                   </View>
                 )}
               </View>
@@ -114,60 +160,60 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   map: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   center: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   calloutContainer: {
-    backgroundColor: 'white',
+    backgroundColor: "white",
     borderRadius: 8,
     padding: 12,
     width: 250,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 3.84,
     elevation: 5,
   },
   calloutTitle: {
-    fontWeight: 'bold',
+    fontWeight: "bold",
     fontSize: 16,
     marginBottom: 4,
   },
   calloutDescription: {
     fontSize: 14,
-    color: '#444',
+    color: "#444",
     marginBottom: 8,
   },
   calloutMeta: {
     fontSize: 12,
-    color: '#888',
-    fontWeight: '600',
+    color: "#888",
+    fontWeight: "600",
     marginBottom: 10, // Added margin to space out the button
   },
   // NEW: Styles for the unlock/locked buttons
   redeemButton: {
-    backgroundColor: '#4CAF50', // Nice green color
+    backgroundColor: "#4CAF50", // Nice green color
     paddingVertical: 8,
     borderRadius: 6,
-    alignItems: 'center',
+    alignItems: "center",
   },
   redeemText: {
-    color: 'white',
-    fontWeight: 'bold',
+    color: "white",
+    fontWeight: "bold",
   },
   lockedButton: {
-    backgroundColor: '#E0E0E0', // Grayed out color
+    backgroundColor: "#E0E0E0", // Grayed out color
     paddingVertical: 8,
     borderRadius: 6,
-    alignItems: 'center',
+    alignItems: "center",
   },
   lockedText: {
-    color: '#757575',
-    fontWeight: 'bold',
+    color: "#757575",
+    fontWeight: "bold",
   },
 });
