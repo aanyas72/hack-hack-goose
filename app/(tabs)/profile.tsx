@@ -18,6 +18,16 @@ import {
 } from "react-native";
 import { supabase } from "../../lib/supabase";
 
+/** Same fallback as feed when a review has no `image_url` (see feed `fetchFriendsReviews`). */
+const FEED_REVIEW_IMAGE_FALLBACK =
+  "https://lh3.googleusercontent.com/aida-public/AB6AXuCk3N6cyEw-tmUCGmJ4A5_XJGJkSP5yi0gE79WfYMf54A1YMJ84esShl1AUn5LHPjjtCGvtqHLH3Ye-7usPPSVlFNeEK89-J4Douj-E29ttNF2AX92Djzf6PfjSOF6gYvOiJVLT2_tEu_mmgY2fLc_x0xwgkFKpfzcTzwmLH9q-zZu-Qvcn8PulHNatm4QCbB3RJBSpSaTjzCebuNlXKodg43WEy40OyzQevkVYPwvf1ioqesAeE1nhoWVIUzQ5gWSwDa0580CJ0A";
+
+function reviewImageUriForDisplay(imageUrl: string | null): string {
+  return typeof imageUrl === "string" && imageUrl.trim()
+    ? imageUrl.trim()
+    : FEED_REVIEW_IMAGE_FALLBACK;
+}
+
 interface GooseCard {
   id: string;
   name: string;
@@ -604,15 +614,18 @@ export default function ProfileScreen() {
                       />
                     ))}
                   </View>
-                  {rev.body ? (
-                    <Text style={styles.reviewItemBody}>{rev.body}</Text>
-                  ) : null}
-                  {rev.imageUrl ? (
+                  {/* Match feed PostCard: image container + gradient, then caption-style body */}
+                  <View style={styles.reviewFeedImageContainer}>
                     <Image
-                      source={{ uri: rev.imageUrl }}
-                      style={styles.reviewItemImage}
+                      source={{ uri: reviewImageUriForDisplay(rev.imageUrl) }}
+                      style={styles.reviewFeedImage}
+                      resizeMode="cover"
                     />
-                  ) : null}
+                    <View style={styles.reviewFeedImageGradient} />
+                  </View>
+                  <Text style={styles.reviewItemCaption}>
+                    {rev.body || "No review text"}
+                  </Text>
                   <Text style={styles.reviewItemDate}>
                     {new Date(rev.submittedAt).toLocaleString(undefined, {
                       month: "short",
@@ -869,19 +882,31 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     marginBottom: 10,
   },
-  reviewItemBody: {
-    fontSize: 14,
-    fontWeight: "500",
+  reviewFeedImageContainer: {
+    position: "relative",
+    height: 200,
+    borderRadius: 8,
+    overflow: "hidden",
+    marginBottom: 16,
+  },
+  reviewFeedImage: {
+    width: "100%",
+    height: "100%",
+  },
+  reviewFeedImageGradient: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 80,
+    backgroundColor: "rgba(0, 0, 0, 0.2)",
+  },
+  reviewItemCaption: {
+    fontSize: 13,
+    fontStyle: "italic",
     color: "#656743",
     lineHeight: 20,
-    marginBottom: 10,
-  },
-  reviewItemImage: {
-    width: "100%",
-    height: 160,
-    borderRadius: 10,
-    marginBottom: 10,
-    resizeMode: "cover",
+    marginBottom: 16,
   },
   reviewItemDate: {
     fontSize: 12,

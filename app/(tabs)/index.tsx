@@ -119,20 +119,23 @@ export default function MapScreen() {
 
       // No rewards catalog yet (empty table / migration not run): match leaderboard fallback
       if (rewardsRes.error || tiers.length === 0) {
-        if (rewardsRes.error) {
-          console.warn(
-            "Reward progress: rewards table unavailable, using fallback target",
-            rewardsRes.error.message,
-          );
-        }
+        console.warn(
+          "[RewardProgress] Using fallback (rewards missing or empty).",
+          rewardsRes.error
+            ? { message: rewardsRes.error.message, code: rewardsRes.error.code }
+            : { tierCount: tiers.length, hint: "Seed public.rewards on this Supabase project" },
+        );
         setRewardProgress(fallbackRewardProgress(totalPoints));
         return;
       }
 
       if (unlockedRes.error) {
-        console.error(
-          "Reward progress: user_rewards fetch error:",
-          unlockedRes.error,
+        console.warn(
+          "[RewardProgress] Using fallback (user_rewards query failed).",
+          {
+            message: unlockedRes.error.message,
+            code: unlockedRes.error.code,
+          },
         );
         setRewardProgress(fallbackRewardProgress(totalPoints));
         return;
@@ -176,53 +179,16 @@ export default function MapScreen() {
   };
 
   const fetchNearbyEggs = async (userLat: number, userLng: number) => {
-    try {
-      const { data, error } = await supabase.rpc("get_nearby_eggs", {
-        p_lat: userLat,
-        p_lng: userLng,
-        p_radius_m: 10000,
-      });
+    const { data, error } = await supabase.rpc("get_nearby_eggs", {
+      p_lat: userLat,
+      p_lng: userLng,
+      p_radius_m: 10000,
+    });
 
-      if (error) {
-        console.error("Error fetching eggs:", error);
-        return;
-      }
-
-      if (!data || data.length === 0) {
-        setEggs([]);
-        return;
-      }
-
-      // Extract unique business IDs
-      const businessIds = [...new Set(data.map((egg: any) => egg.business_id))];
-
-      // Fetch business data (including asset_url)
-      const { data: businesses, error: businessError } = await supabase
-        .from("businesses")
-        .select("id, asset_url")
-        .in("id", businessIds);
-
-      if (businessError) {
-        console.error("Error fetching businesses:", businessError);
-        setEggs(data); // Fall back to eggs without images
-        return;
-      }
-
-      // Create a map of business_id -> asset_url
-      const businessMap = businesses.reduce((acc: any, biz: any) => {
-        acc[biz.id] = biz.asset_url;
-        return acc;
-      }, {});
-
-      // Merge asset_url into eggs
-      const eggsWithImages = data.map((egg: any) => ({
-        ...egg,
-        asset_url: businessMap[egg.business_id] || null,
-      }));
-
-      setEggs(eggsWithImages);
-    } catch (err) {
-      console.error("Error in fetchNearbyEggs:", err);
+    if (error) {
+      console.error("Error fetching eggs:", error);
+    } else if (data) {
+      setEggs(data);
     }
   };
 
@@ -314,46 +280,28 @@ export default function MapScreen() {
               }
             >
               <View style={styles.calloutContainer}>
-                {/* Image Section */}
-                {egg.asset_url ? (
-                  <Image
-                    source={{ uri: egg.asset_url }}
-                    style={styles.calloutImage}
-                  />
+                <Text style={styles.calloutTitle}>{egg.biz_name}</Text>
+                <Text style={styles.calloutDescription}>
+                  {egg.biz_description}
+                </Text>
+                <Text style={styles.calloutMeta}>
+                  🪿 {egg.goose_theme} • {egg.distance_miles} miles away
+                </Text>
+
+                {/* NEW: Conditional UI for the Redeem Button */}
+                {egg.distance_miles <= 0.31 ? (
+                  <View style={styles.redeemButton}>
+                    <Text style={styles.redeemText}>
+                      🔓 Tap to Redeem Goose!
+                    </Text>
+                  </View>
                 ) : (
-                  <View
-                    style={[
-                      styles.calloutImage,
-                      styles.calloutImagePlaceholder,
-                    ]}
-                  />
+                  <View style={styles.lockedButton}>
+                    <Text style={styles.lockedText}>
+                      🔒 Get within 500m to redeem
+                    </Text>
+                  </View>
                 )}
-
-                {/* Content Section */}
-                <View style={styles.calloutContent}>
-                  <Text style={styles.calloutTitle}>{egg.biz_name}</Text>
-                  <Text style={styles.calloutDescription} numberOfLines={2}>
-                    {egg.biz_description}
-                  </Text>
-                  <Text style={styles.calloutMeta}>
-                    {egg.goose_theme} • {egg.distance_miles.toFixed(2)} mi
-                  </Text>
-
-                  {/* Conditional UI for the Redeem Button */}
-                  {egg.distance_miles <= 0.31 ? (
-                    <View style={styles.redeemButton}>
-                      <Text style={styles.redeemText}>
-                        🔓 Tap to Redeem Goose!
-                      </Text>
-                    </View>
-                  ) : (
-                    <View style={styles.lockedButton}>
-                      <Text style={styles.lockedText}>
-                        🔒 Get within 500m to redeem
-                      </Text>
-                    </View>
-                  )}
-                </View>
               </View>
             </Callout>
           </Marker>
@@ -386,73 +334,55 @@ const styles = StyleSheet.create({
   },
   calloutContainer: {
     backgroundColor: "#FFFBFF",
-    borderRadius: 12,
-    overflow: "hidden",
-    width: 280,
+    borderRadius: 8,
+    padding: 12,
+    width: 250,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
     elevation: 5,
-  },
-  calloutImage: {
-    width: "100%",
-    height: 140,
-    resizeMode: "cover",
-    backgroundColor: "#f0f0f0",
-  },
-  calloutImagePlaceholder: {
-    backgroundColor: "#e8e8e8",
-  },
-  calloutContent: {
-    padding: 16,
   },
   calloutTitle: {
     fontWeight: "800",
-    fontSize: 18,
-    marginBottom: 6,
+    fontSize: 16,
+    marginBottom: 4,
     color: "#383A1A",
-    letterSpacing: -0.3,
   },
   calloutDescription: {
-    fontSize: 13,
+    fontSize: 14,
     color: "#656743",
-    marginBottom: 10,
+    marginBottom: 8,
     fontWeight: "500",
-    lineHeight: 18,
   },
   calloutMeta: {
     fontSize: 12,
-    color: "#008B5E",
+    color: "#656743",
     fontWeight: "600",
-    marginBottom: 12,
+    marginBottom: 10,
   },
   // NEW: Styles for the unlock/locked buttons
   redeemButton: {
     backgroundColor: "#007257",
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 8,
+    paddingVertical: 8,
+    borderRadius: 6,
     alignItems: "center",
   },
   redeemText: {
     color: "white",
-    fontWeight: "700",
-    fontSize: 13,
+    fontWeight: "bold",
   },
   lockedButton: {
-    backgroundColor: "rgba(0, 114, 87, 0.08)",
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 8,
+    backgroundColor: "rgba(0, 114, 87, 0.1)",
+    paddingVertical: 8,
+    borderRadius: 6,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "rgba(0, 114, 87, 0.25)",
+    borderColor: "rgba(0, 114, 87, 0.3)",
   },
   lockedText: {
     color: "#426982",
-    fontWeight: "600",
-    fontSize: 12,
+    fontWeight: "bold",
   },
   eggMarker: {
     width: 48,
