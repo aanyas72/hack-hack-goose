@@ -143,14 +143,7 @@ export default function ProfileScreen() {
 
         {/* Hero Pond Section */}
         <View style={styles.heroPond}>
-          <View style={styles.heroContent}>
-            <Image
-              source={{
-                uri: "https://lh3.googleusercontent.com/aida-public/AB6AXuC8RuW78nynwjfGLpNxt8dAHfXQP2-Zmuqy5vIZ8l1RSC2hyTlOpUGwiRh3xJzwX1w6tZPB9LlNvuqju0rZ22aM4jREtRJLDiUPwCuwyemeadVVodnZVkhDr8dpz2qWrdmLE6ngXMiECHXYhafRMp-kq48_Zrdb-V3ZBptIUaFoonZujES_VYLIDAzmNbVLqZPNJearVO3tRrdecCtM5qB7aoWpumEjiZEKcXUtvg_dynrT8JOatD-0y7K-t7lSVXgmd3rzcszOKA",
-              }}
-              style={styles.pondImage}
-            />
-          </View>
+          <View style={styles.heroContent}></View>
         </View>
 
         {/* Profile Header Card */}
@@ -260,17 +253,18 @@ const styles = StyleSheet.create({
   },
   heroPond: {
     marginTop: 56,
-    height: 280,
-    backgroundColor: "linear-gradient(180deg, #B8DFFD 0%, #89F0CB 100%)",
+    height: 320,
+    backgroundColor: "#87CEEB",
     overflow: "hidden",
     justifyContent: "flex-end",
+    position: "relative",
   },
   heroContent: {
     flexDirection: "row",
     alignItems: "flex-end",
     justifyContent: "space-around",
     paddingHorizontal: 16,
-    paddingBottom: 32,
+    paddingBottom: 40,
   },
   pondImage: {
     width: 120,
@@ -281,16 +275,18 @@ const styles = StyleSheet.create({
   },
   profileCard: {
     marginHorizontal: 16,
-    marginTop: -40,
+    marginTop: -60,
     backgroundColor: "#FFFBFF",
-    borderRadius: 16,
+    borderRadius: 20,
     padding: 32,
     alignItems: "center",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+    borderWidth: 2,
+    borderColor: "rgba(135, 206, 235, 0.3)",
   },
   profileName: {
     fontSize: 32,
