@@ -469,11 +469,13 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 0.8,
     marginBottom: 4,
+    fontFamily: "Poppins",
   },
   pageTitle: {
     fontSize: 36,
     fontWeight: "800",
     color: "#383A1A",
+    fontFamily: "Poppins",
   },
   feedContainer: {
     paddingHorizontal: 24,
@@ -516,21 +518,25 @@ const styles = StyleSheet.create({
   postAvatarText: {
     fontSize: 16,
     fontWeight: "700",
+    fontFamily: "Poppins",
   },
   postAuthor: {
     fontSize: 14,
     fontWeight: "700",
     color: "#383A1A",
+    fontFamily: "Poppins",
   },
   postLocation: {
     fontSize: 12,
     fontWeight: "500",
     color: "#426982",
     marginTop: 2,
+    fontFamily: "Poppins",
   },
   postLocationName: {
     fontWeight: "700",
     color: "#007257",
+    fontFamily: "Poppins",
   },
   ratingBadge: {
     flexDirection: "row",
@@ -544,6 +550,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
     color: "#383A1A",
+    fontFamily: "Poppins",
   },
   postImageContainer: {
     position: "relative",
@@ -570,6 +577,7 @@ const styles = StyleSheet.create({
     color: "#656743",
     lineHeight: 20,
     marginBottom: 16,
+    fontFamily: "Poppins",
   },
   postActions: {
     flexDirection: "row",
@@ -590,6 +598,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
     color: "#295169",
+    fontFamily: "Poppins",
   },
   goThereButton: {
     flex: 1,

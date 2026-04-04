@@ -106,7 +106,7 @@ export default function ProfileScreen() {
   const [friendsLoading, setFriendsLoading] = useState(false);
 
   // Duck animation
-  const duckPosition = useRef(new Animated.Value(100)).current;
+  const duckPosition = useRef(new Animated.Value(900)).current;
 
   const router = useRouter();
 
@@ -126,7 +126,7 @@ export default function ProfileScreen() {
             useNativeDriver: true,
           }),
           Animated.timing(duckPosition, {
-            toValue: 100,
+            toValue: 900,
             duration: 0,
             useNativeDriver: true,
           }),
@@ -137,7 +137,7 @@ export default function ProfileScreen() {
     startDuckAnimation();
 
     return () => {
-      duckPosition.setValue(100);
+      duckPosition.setValue(900);
     };
   }, []);
 
@@ -684,6 +684,7 @@ const styles = StyleSheet.create({
     color: "#383A1A",
     marginBottom: 24,
     letterSpacing: -0.5,
+    fontFamily: "Poppins",
   },
   statsContainer: {
     flexDirection: "row",
@@ -701,6 +702,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: "#007257",
     marginBottom: 4,
+    fontFamily: "Poppins",
   },
   statLabel: {
     fontSize: 11,
@@ -708,6 +710,7 @@ const styles = StyleSheet.create({
     color: "#656743",
     letterSpacing: 0.5,
     textTransform: "uppercase",
+    fontFamily: "Poppins",
   },
   statDivider: {
     width: 1,
@@ -728,6 +731,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: "700",
     color: "#383A1A",
+    fontFamily: "Poppins",
   },
   collectedBadge: {
     backgroundColor: "#B8DFFD",
@@ -739,6 +743,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
     color: "#295169",
+    fontFamily: "Poppins",
   },
   gooseGrid: {
     gap: 16,
@@ -783,11 +788,13 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#383A1A",
     marginBottom: 4,
+    fontFamily: "Poppins",
   },
   gooseDescription: {
     fontSize: 13,
     fontWeight: "500",
     color: "#656743",
+    fontFamily: "Poppins",
   },
   emptyState: {
     paddingVertical: 40,
@@ -799,6 +806,7 @@ const styles = StyleSheet.create({
     color: "#656743",
     textAlign: "center",
     fontWeight: "500",
+    fontFamily: "Poppins",
   },
   friendSearchSection: {
     paddingHorizontal: 16,
@@ -810,6 +818,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#383A1A",
     marginBottom: 12,
+    fontFamily: "Poppins",
   },
   searchContainer: {
     flexDirection: "row",
@@ -853,11 +862,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     color: "#383A1A",
+    fontFamily: "Poppins",
   },
   resultDisplayName: {
     fontSize: 12,
     color: "#656743",
     marginTop: 2,
+    fontFamily: "Poppins",
   },
   addButton: {
     backgroundColor: "#007257",
@@ -874,6 +885,7 @@ const styles = StyleSheet.create({
   noResultsText: {
     fontSize: 14,
     color: "#999",
+    fontFamily: "Poppins",
   },
   tabContainer: {
     flexDirection: "row",
@@ -899,9 +911,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     color: "#999",
+    fontFamily: "Poppins",
   },
   tabTextActive: {
     color: "#007257",
+    fontFamily: "Poppins",
   },
   friendsListSection: {
     paddingHorizontal: 0,
@@ -944,10 +958,12 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#383A1A",
     marginBottom: 2,
+    fontFamily: "Poppins",
   },
   friendUsername: {
     fontSize: 13,
     color: "#999",
+    fontFamily: "Poppins",
   },
   loadingContainer: {
     paddingVertical: 40,
@@ -957,6 +973,7 @@ const styles = StyleSheet.create({
   loadingText: {
     fontSize: 14,
     color: "#999",
+    fontFamily: "Poppins",
   },
   emptyFriendsContainer: {
     paddingVertical: 60,
@@ -968,11 +985,13 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#383A1A",
     marginTop: 12,
+    fontFamily: "Poppins",
   },
   emptyFriendsSubtext: {
     fontSize: 14,
     color: "#999",
     marginTop: 6,
     textAlign: "center",
+    fontFamily: "Poppins",
   },
 });

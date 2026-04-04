@@ -604,7 +604,12 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     gap: 16,
   },
-  pageTitle: { fontSize: 36, fontWeight: "800", color: "#383A1A" },
+  pageTitle: {
+    fontSize: 36,
+    fontWeight: "800",
+    color: "#383A1A",
+    fontFamily: "Poppins",
+  },
   toggleContainer: {
     flexDirection: "row",
     backgroundColor: "#FCFCCB",
@@ -620,8 +625,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   toggleButtonActive: { backgroundColor: "#007257" },
-  toggleButtonText: { fontSize: 14, fontWeight: "600", color: "#9B9B7D" },
-  toggleButtonTextActive: { color: "#FFFFFF" },
+  toggleButtonText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#9B9B7D",
+    fontFamily: "Poppins",
+  },
+  toggleButtonTextActive: { color: "#FFFFFF", fontFamily: "Poppins" },
 
   filterRow: {
     flexDirection: "column",
@@ -638,7 +648,12 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     gap: 6,
   },
-  filterButtonText: { fontSize: 14, fontWeight: "700", color: "#007257" },
+  filterButtonText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#007257",
+    fontFamily: "Poppins",
+  },
 
   podiumSection: { paddingHorizontal: 24, marginBottom: 32 },
   podiumContainer: {
@@ -665,6 +680,7 @@ const styles = StyleSheet.create({
     color: "#383A1A",
     textTransform: "uppercase",
     letterSpacing: 0.5,
+    fontFamily: "Poppins",
   },
   podiumContent: {
     width: "100%",
@@ -689,9 +705,15 @@ const styles = StyleSheet.create({
     color: "#383A1A",
     textAlign: "center",
     marginBottom: 4,
+    fontFamily: "Poppins",
   },
   podiumUsernameLarge: { fontSize: 14 },
-  podiumScore: { fontSize: 16, fontWeight: "800", color: "#007257" },
+  podiumScore: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: "#007257",
+    fontFamily: "Poppins",
+  },
   podiumScoreLarge: { fontSize: 24 },
   premiumIcon: { marginTop: 8 },
   listSection: { paddingHorizontal: 24, gap: 12, marginBottom: 24 },
@@ -720,12 +742,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     color: "#9B9B7D",
+    fontFamily: "Poppins",
   },
   rankTextCurrent: {
     fontSize: 16,
     fontWeight: "800",
     color: "#007257",
     fontStyle: "italic",
+    fontFamily: "Poppins",
   },
   leaderboardAvatar: {
     width: 48,
@@ -735,15 +759,26 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  avatarText: { fontSize: 16, fontWeight: "700", color: "#FFFFFF" },
+  avatarText: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#FFFFFF",
+    fontFamily: "Poppins",
+  },
   leaderboardUsername: {
     fontSize: 14,
     fontWeight: "600",
     color: "#383A1A",
     marginBottom: 4,
+    fontFamily: "Poppins",
   },
-  leaderboardUsernameCurrent: { fontWeight: "800" },
-  scoreText: { fontSize: 16, fontWeight: "700", color: "#426982" },
+  leaderboardUsernameCurrent: { fontWeight: "800", fontFamily: "Poppins" },
+  scoreText: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#426982",
+    fontFamily: "Poppins",
+  },
   currentUserScore: { alignItems: "flex-end" },
   currentRankLabel: {
     fontSize: 8,
@@ -752,6 +787,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     marginTop: 2,
     letterSpacing: 0.5,
+    fontFamily: "Poppins",
   },
   rewardCard: {
     marginHorizontal: 24,
@@ -771,9 +807,20 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: "#8F535A",
     marginBottom: 4,
+    fontFamily: "Poppins",
   },
-  rewardSubtitle: { fontSize: 12, fontWeight: "500", color: "#653037" },
-  rewardPercentage: { fontSize: 24, fontWeight: "900", color: "#8F535A" },
+  rewardSubtitle: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: "#653037",
+    fontFamily: "Poppins",
+  },
+  rewardPercentage: {
+    fontSize: 24,
+    fontWeight: "900",
+    color: "#8F535A",
+    fontFamily: "Poppins",
+  },
   progressBarContainer: {
     width: "100%",
     height: 16,
@@ -791,6 +838,7 @@ const styles = StyleSheet.create({
     color: "#9B9B7D",
     textTransform: "uppercase",
     letterSpacing: 0.8,
+    fontFamily: "Poppins",
   },
   loadingContainer: {
     flex: 1,

@@ -70,6 +70,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: "#007257",
     letterSpacing: -0.5,
+    fontFamily: "Poppins",
   },
   eggCounter: {
     flexDirection: "row",
@@ -80,5 +81,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     color: "#008B5E",
+    fontFamily: "Poppins",
   },
 });

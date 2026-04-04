@@ -41,9 +41,8 @@ export default function MapScreen() {
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [eggUnlockCount, setEggUnlockCount] = useState(0);
-  const [rewardProgress, setRewardProgress] = useState<NextRewardProgress | null>(
-    null,
-  );
+  const [rewardProgress, setRewardProgress] =
+    useState<NextRewardProgress | null>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -100,12 +99,19 @@ export default function MapScreen() {
       }
 
       const [userRes, rewardsRes, unlockedRes] = await Promise.all([
-        supabase.from("users").select("total_points").eq("id", user.id).single(),
+        supabase
+          .from("users")
+          .select("total_points")
+          .eq("id", user.id)
+          .single(),
         supabase
           .from("rewards")
           .select("id, title, description, points_required")
           .order("points_required", { ascending: true }),
-        supabase.from("user_rewards").select("reward_id").eq("user_id", user.id),
+        supabase
+          .from("user_rewards")
+          .select("reward_id")
+          .eq("user_id", user.id),
       ]);
 
       if (userRes.error) {
@@ -292,76 +298,74 @@ export default function MapScreen() {
             longitudeDelta: 0.0421,
           }}
         >
-        {eggs.map((egg) => (
-          <Marker
-            key={egg.id}
-            coordinate={{
-              latitude: egg.lat,
-              longitude: egg.lng,
-            }}
-          >
-            <Image
-              source={require("@/assets/images/eggpin2.png")}
-              style={styles.eggMarker}
-            />
-            {/* NEW: Added onPress to the Callout. It only triggers the redeem 
+          {eggs.map((egg) => (
+            <Marker
+              key={egg.id}
+              coordinate={{
+                latitude: egg.lat,
+                longitude: egg.lng,
+              }}
+            >
+              <Image
+                source={require("@/assets/images/eggpin2.png")}
+                style={styles.eggMarker}
+              />
+              {/* NEW: Added onPress to the Callout. It only triggers the redeem 
               function if they are within 0.31 miles (500 meters).
             */}
-            <Callout
-              tooltip
-              onPress={() =>
-                egg.distance_miles <= 0.31 ? handleRedeem(egg) : null
-              }
-            >
-              <View style={styles.calloutContainer}>
-                {/* Image Section */}
-                {egg.asset_url ? (
-                  <Image
-                    source={{ uri: egg.asset_url }}
-                    style={styles.calloutImage}
-                  />
-                ) : (
-                  <View
-                    style={[
-                      styles.calloutImage,
-                      styles.calloutImagePlaceholder,
-                    ]}
-                  />
-                )}
-
-                {/* Content Section */}
-                <View style={styles.calloutContent}>
-                  <Text style={styles.calloutTitle}>{egg.biz_name}</Text>
-                  <Text style={styles.calloutDescription} numberOfLines={2}>
-                    {egg.biz_description}
-                  </Text>
-                  <Text style={styles.calloutMeta}>
-                    {egg.goose_theme} • {egg.distance_miles.toFixed(2)} mi
-                  </Text>
-
-                  {/* Conditional UI for the Redeem Button */}
-                  {egg.distance_miles <= 0.31 ? (
-                    <View style={styles.redeemButton}>
-                      <Text style={styles.redeemText}>
-                        🔓 Tap to Redeem Goose!
-                      </Text>
-                    </View>
+              <Callout
+                tooltip
+                onPress={() =>
+                  egg.distance_miles <= 0.31 ? handleRedeem(egg) : null
+                }
+              >
+                <View style={styles.calloutContainer}>
+                  {/* Image Section */}
+                  {egg.asset_url ? (
+                    <Image
+                      source={{ uri: egg.asset_url }}
+                      style={styles.calloutImage}
+                    />
                   ) : (
-                    <View style={styles.lockedButton}>
-                      <Text style={styles.lockedText}>
-                        🔒 Get within 500m to redeem
-                      </Text>
-                    </View>
+                    <View
+                      style={[
+                        styles.calloutImage,
+                        styles.calloutImagePlaceholder,
+                      ]}
+                    />
                   )}
+
+                  {/* Content Section */}
+                  <View style={styles.calloutContent}>
+                    <Text style={styles.calloutTitle}>{egg.biz_name}</Text>
+                    <Text style={styles.calloutDescription} numberOfLines={2}>
+                      {egg.biz_description}
+                    </Text>
+                    <Text style={styles.calloutMeta}>
+                      {egg.goose_theme} • {egg.distance_miles.toFixed(2)} mi
+                    </Text>
+
+                    {/* Conditional UI for the Redeem Button */}
+                    {egg.distance_miles <= 0.31 ? (
+                      <View style={styles.redeemButton}>
+                        <Text style={styles.redeemText}>
+                          🔓 Tap to Redeem Goose!
+                        </Text>
+                      </View>
+                    ) : (
+                      <View style={styles.lockedButton}>
+                        <Text style={styles.lockedText}>
+                          🔒 Get within 500m to redeem
+                        </Text>
+                      </View>
+                    )}
+                  </View>
                 </View>
-              </View>
-            </Callout>
-          </Marker>
-        ))}
+              </Callout>
+            </Marker>
+          ))}
         </MapView>
-        {rewardProgress ? (
-          <RewardProgressStrip data={rewardProgress} />
-        ) : null}
+        {rewardProgress ? <RewardProgressStrip data={rewardProgress} /> : null}
       </View>
     </SafeAreaView>
   );
@@ -413,6 +417,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     color: "#383A1A",
     letterSpacing: -0.3,
+    fontFamily: "Poppins",
   },
   calloutDescription: {
     fontSize: 13,
@@ -420,12 +425,14 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     fontWeight: "500",
     lineHeight: 18,
+    fontFamily: "Poppins",
   },
   calloutMeta: {
     fontSize: 12,
     color: "#008B5E",
     fontWeight: "600",
     marginBottom: 12,
+    fontFamily: "Poppins",
   },
   // NEW: Styles for the unlock/locked buttons
   redeemButton: {

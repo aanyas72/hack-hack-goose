@@ -356,11 +356,13 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: "#007257",
     marginBottom: 4,
+    fontFamily: "Poppins",
   },
   claimedSubtitle: {
     fontSize: 13,
     fontWeight: "500",
     color: "#656743",
+    fontFamily: "Poppins",
   },
   viewHistoryLink: {
     fontSize: 12,
@@ -396,10 +398,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
     marginBottom: 2,
+    fontFamily: "Poppins",
   },
   claimedRewardLocation: {
     fontSize: 12,
     fontWeight: "500",
+    fontFamily: "Poppins",
   },
   redeemButton: {
     paddingHorizontal: 14,
@@ -416,6 +420,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     color: "#383A1A",
+    fontFamily: "Poppins",
   },
   redeemedButton: {
     backgroundColor: "#E8F5E9",
@@ -424,6 +429,7 @@ const styles = StyleSheet.create({
   },
   redeemedButtonText: {
     color: "#2E7D32",
+    fontFamily: "Poppins",
   },
   shopSection: {
     paddingHorizontal: 24,
@@ -433,6 +439,7 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: "800",
     color: "#007257",
+    fontFamily: "Poppins",
   },
   shopSubtitle: {
     fontSize: 14,

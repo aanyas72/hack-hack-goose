@@ -1,3 +1,5 @@
+import { Audio } from "expo-av";
+import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
@@ -18,11 +20,16 @@ import { supabase } from "../lib/supabase";
 
 // Mapping of goose themes to asset URLs
 const GOOSE_THEME_ASSETS: { [key: string]: string } = {
-  "Plant-Based Sushi": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/15.png",
-  "Sweet Tooth": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/8.png",
-  "Taco Chef": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/6.png",
-  "Pizza Party": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/14.png",
-  "University": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/tower.png",
+  "Plant-Based Sushi":
+    "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/15.png",
+  "Sweet Tooth":
+    "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/8.png",
+  "Taco Chef":
+    "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/6.png",
+  "Pizza Party":
+    "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/14.png",
+  University:
+    "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/tower.png",
 };
 
 const getGooseAssetUrl = (theme: string): string => {
@@ -76,13 +83,38 @@ export default function ReviewScreen() {
     }
   };
 
-  const handleHatch = () => {
+  const handleHatch = async () => {
     setHasHatched(true);
     Animated.spring(hatchAnim, {
       toValue: 1,
       friction: 4,
       useNativeDriver: true,
     }).start();
+
+    // Haptic feedback on hatch
+    try {
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    } catch (err) {
+      console.error("Error with haptics:", err);
+    }
+  };
+
+  const playHonk = async () => {
+    try {
+      const soundObject = new Audio.Sound();
+      try {
+        await soundObject.loadAsync(
+          require("@/assets/images/New Recording.m4a"),
+        );
+        await soundObject.playAsync();
+      } catch (error) {
+        console.log("Sound file not found, using haptics fallback", error);
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+      }
+    } catch (err) {
+      console.error("Error playing honk:", err);
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    }
   };
 
   const requestCameraPermissions = async () => {
@@ -304,18 +336,32 @@ export default function ReviewScreen() {
             {/* The Hatch Interaction */}
             <View style={styles.hatchSection}>
               {!hasHatched ? (
-                <TouchableOpacity style={styles.eggContainer} onPress={handleHatch}>
-                  <Animated.Text style={styles.eggEmoji}>🥚</Animated.Text>
+                <TouchableOpacity
+                  style={styles.eggContainer}
+                  onPress={handleHatch}
+                >
+                  <Image
+                    source={require("@/assets/images/newegg2.png")}
+                    style={styles.eggImage}
+                  />
                   <Text style={styles.hatchPrompt}>Tap to hatch your egg!</Text>
                 </TouchableOpacity>
               ) : (
-                <Animated.View style={[styles.gooseReveal, { transform: [{ scale: hatchAnim }] }]}>
-                  <Image 
-                    source={{ uri: getGooseAssetUrl(parsedEgg.goose_theme) }} 
-                    style={styles.hatchedGooseImage} 
-                  />
+                <Animated.View
+                  style={[
+                    styles.gooseReveal,
+                    { transform: [{ scale: hatchAnim }] },
+                  ]}
+                >
+                  <TouchableOpacity onPress={playHonk}>
+                    <Image
+                      source={require("@/assets/images/newgoose2.png")}
+                      style={styles.hatchedGooseImage}
+                    />
+                  </TouchableOpacity>
                   <Text style={styles.gooseDiscoveryText}>
-                    You found the {parsedEgg.goose_theme} Goose at {parsedEgg.biz_name}!
+                    You found the {parsedEgg.goose_theme} Goose at{" "}
+                    {parsedEgg.biz_name}!
                   </Text>
                 </Animated.View>
               )}
@@ -479,11 +525,13 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 0.8,
     marginBottom: 4,
+    fontFamily: "Poppins",
   },
   pageTitle: {
     fontSize: 36,
     fontWeight: "800",
     color: "#383A1A",
+    fontFamily: "Poppins",
   },
   content: {
     flex: 1,
@@ -491,38 +539,46 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   hatchSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginVertical: 30,
     minHeight: 200,
   },
   eggContainer: {
-    alignItems: 'center',
+    alignItems: "center",
   },
   eggEmoji: {
     fontSize: 80,
     marginBottom: 10,
   },
+  eggImage: {
+    width: 80,
+    height: 80,
+    marginBottom: 10,
+    resizeMode: "contain",
+  },
   hatchPrompt: {
     fontSize: 18,
-    fontWeight: '700',
-    color: '#007257',
-    textTransform: 'uppercase',
+    fontWeight: "700",
+    color: "#007257",
+    textTransform: "uppercase",
+    fontFamily: "Poppins",
   },
   gooseReveal: {
-    alignItems: 'center',
+    alignItems: "center",
   },
   hatchedGooseImage: {
     width: 180,
     height: 180,
-    resizeMode: 'contain',
+    resizeMode: "contain",
     marginBottom: 15,
   },
   gooseDiscoveryText: {
     fontSize: 20,
-    fontWeight: '800',
-    color: '#383A1A',
-    textAlign: 'center',
+    fontWeight: "800",
+    color: "#383A1A",
+    textAlign: "center",
+    fontFamily: "Poppins",
   },
   pointsSection: {
     marginBottom: 28,
