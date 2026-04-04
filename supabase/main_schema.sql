@@ -231,6 +231,67 @@ create index activity_log_created_idx on public.activity_log (created_at desc);
 
 
 -- ============================================================
+-- REWARDS & USER REWARDS
+-- Tiers unlocked when total_points reaches points_required (see trigger below)
+-- ============================================================
+
+create table public.rewards (
+  id              uuid primary key default uuid_generate_v4(),
+  title           text not null,
+  description     text,
+  points_required integer not null,
+  icon            text,
+  color           text not null,
+  text_color      text not null,
+  created_at      timestamptz not null default now()
+);
+
+comment on table public.rewards is 'Point tiers for in-app perks; ordered by points_required.';
+
+create index rewards_points_idx on public.rewards using btree (points_required);
+
+create table public.user_rewards (
+  id           uuid primary key default uuid_generate_v4(),
+  user_id      uuid not null references public.users (id) on delete cascade,
+  reward_id    uuid not null references public.rewards (id) on delete cascade,
+  unlocked_at  timestamptz not null default now(),
+  redeemed_at  timestamptz,
+  unique (user_id, reward_id)
+);
+
+comment on table public.user_rewards is 'Rows inserted when a user crosses each reward threshold.';
+
+create index user_rewards_user_idx on public.user_rewards using btree (user_id);
+create index user_rewards_reward_idx on public.user_rewards using btree (reward_id);
+create index user_rewards_unlocked_idx
+  on public.user_rewards using btree (user_id, unlocked_at desc);
+
+-- When total_points increases, grant every tier at or below the new total (idempotent)
+create or replace function public.sync_user_rewards_on_points()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.total_points is distinct from old.total_points then
+    insert into public.user_rewards (user_id, reward_id)
+    select new.id, r.id
+    from public.rewards r
+    where r.points_required <= new.total_points
+    on conflict (user_id, reward_id) do nothing;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger trg_sync_user_rewards
+after update of total_points on public.users
+for each row
+execute function public.sync_user_rewards_on_points();
+
+
+-- ============================================================
 -- HELPER: get friend ids for a given user
 -- Used in RLS policies and feed queries
 -- ============================================================
@@ -492,6 +553,8 @@ alter table public.reviews     enable row level security;
 alter table public.friendships enable row level security;
 alter table public.leaderboard enable row level security;
 alter table public.activity_log enable row level security;
+alter table public.rewards enable row level security;
+alter table public.user_rewards enable row level security;
 
 
 -- users: read own + any public profile; write own only
@@ -561,6 +624,18 @@ create policy "friendships: update (accept/block)"
 create policy "leaderboard: public read"
   on public.leaderboard for select
   using (true);
+
+
+-- rewards: catalog is public read
+create policy "rewards: public read"
+  on public.rewards for select
+  using (true);
+
+
+-- user_rewards: users read their own unlocks (inserts via DB trigger on point changes)
+create policy "user_rewards: own select"
+  on public.user_rewards for select
+  using (auth.uid() = user_id);
 
 
 -- activity_log: own + friends

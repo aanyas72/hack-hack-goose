@@ -1,4 +1,9 @@
 import { HeaderNav } from "@/components/header-nav";
+import {
+  NextRewardProgress,
+  REWARD_STRIP_THEME,
+  RewardProgressStrip,
+} from "@/components/reward-progress-strip";
 import { useFocusEffect } from "@react-navigation/native";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
@@ -14,6 +19,21 @@ import {
 import MapView, { Callout, Marker } from "react-native-maps";
 import { supabase } from "../../lib/supabase";
 
+/** When `rewards` rows are not deployed yet, keep the map strip in sync with leaderboard.tsx */
+const FALLBACK_REWARD_TARGET_PTS = 1000;
+
+function fallbackRewardProgress(totalPoints: number): NextRewardProgress {
+  return {
+    title: "Local gift card",
+    description: "Earn a $10 local gift card at 1,000 points",
+    currentPoints: totalPoints,
+    nextPointsRequired: FALLBACK_REWARD_TARGET_PTS,
+    progressPercent: (totalPoints / FALLBACK_REWARD_TARGET_PTS) * 100,
+    accentColor: REWARD_STRIP_THEME.accent,
+    textColor: REWARD_STRIP_THEME.title,
+  };
+}
+
 export default function MapScreen() {
   const [eggs, setEggs] = useState<any[]>([]);
   const [location, setLocation] = useState<Location.LocationObject | null>(
@@ -21,6 +41,9 @@ export default function MapScreen() {
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [eggUnlockCount, setEggUnlockCount] = useState(0);
+  const [rewardProgress, setRewardProgress] = useState<NextRewardProgress | null>(
+    null,
+  );
   const router = useRouter();
 
   useEffect(() => {
@@ -44,6 +67,7 @@ export default function MapScreen() {
   useFocusEffect(
     useCallback(() => {
       fetchEggUnlockCount();
+      fetchNextRewardProgress();
     }, []),
   );
 
@@ -62,6 +86,92 @@ export default function MapScreen() {
       setEggUnlockCount(eggCount || 0);
     } catch (err) {
       console.error("Error fetching egg count:", err);
+    }
+  };
+
+  const fetchNextRewardProgress = async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        setRewardProgress(null);
+        return;
+      }
+
+      const [userRes, rewardsRes, unlockedRes] = await Promise.all([
+        supabase.from("users").select("total_points").eq("id", user.id).single(),
+        supabase
+          .from("rewards")
+          .select("id, title, description, points_required")
+          .order("points_required", { ascending: true }),
+        supabase.from("user_rewards").select("reward_id").eq("user_id", user.id),
+      ]);
+
+      if (userRes.error) {
+        console.error("Reward progress: user fetch error:", userRes.error);
+        setRewardProgress(null);
+        return;
+      }
+
+      const totalPoints = userRes.data?.total_points ?? 0;
+      const tiers = rewardsRes.data ?? [];
+
+      // No rewards catalog yet (empty table / migration not run): match leaderboard fallback
+      if (rewardsRes.error || tiers.length === 0) {
+        if (rewardsRes.error) {
+          console.warn(
+            "Reward progress: rewards table unavailable, using fallback target",
+            rewardsRes.error.message,
+          );
+        }
+        setRewardProgress(fallbackRewardProgress(totalPoints));
+        return;
+      }
+
+      if (unlockedRes.error) {
+        console.error(
+          "Reward progress: user_rewards fetch error:",
+          unlockedRes.error,
+        );
+        setRewardProgress(fallbackRewardProgress(totalPoints));
+        return;
+      }
+
+      const unlocked = new Set(
+        (unlockedRes.data ?? []).map((r) => r.reward_id),
+      );
+
+      const next = tiers.find((t) => !unlocked.has(t.id));
+      if (!next) {
+        setRewardProgress(null);
+        return;
+      }
+
+      const unlockedTiers = tiers.filter((t) => unlocked.has(t.id));
+      const prevFloor = unlockedTiers.length
+        ? Math.max(...unlockedTiers.map((t) => t.points_required))
+        : 0;
+      const span = next.points_required - prevFloor;
+      const progressPercent =
+        span > 0
+          ? ((totalPoints - prevFloor) / span) * 100
+          : totalPoints >= next.points_required
+            ? 100
+            : 0;
+
+      setRewardProgress({
+        title: next.title,
+        description: next.description,
+        currentPoints: totalPoints,
+        nextPointsRequired: next.points_required,
+        progressPercent,
+        accentColor: REWARD_STRIP_THEME.accent,
+        textColor: REWARD_STRIP_THEME.title,
+      });
+    } catch (err) {
+      console.error("Error fetching reward progress:", err);
+      setRewardProgress(null);
     }
   };
 
@@ -170,16 +280,18 @@ export default function MapScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <HeaderNav eggCount={eggUnlockCount} />
-      <MapView
-        style={styles.map}
-        showsUserLocation={true}
-        initialRegion={{
-          latitude: location?.coords.latitude || 30.2672,
-          longitude: location?.coords.longitude || -97.7431,
-          latitudeDelta: 0.0922,
-          longitudeDelta: 0.0421,
-        }}
-      >
+      <View style={styles.mapWrap}>
+        {/* MapView must render first: native map draws above siblings on many platforms */}
+        <MapView
+          style={styles.map}
+          showsUserLocation={true}
+          initialRegion={{
+            latitude: location?.coords.latitude || 30.2672,
+            longitude: location?.coords.longitude || -97.7431,
+            latitudeDelta: 0.0922,
+            longitudeDelta: 0.0421,
+          }}
+        >
         {eggs.map((egg) => (
           <Marker
             key={egg.id}
@@ -246,7 +358,11 @@ export default function MapScreen() {
             </Callout>
           </Marker>
         ))}
-      </MapView>
+        </MapView>
+        {rewardProgress ? (
+          <RewardProgressStrip data={rewardProgress} />
+        ) : null}
+      </View>
     </SafeAreaView>
   );
 }
@@ -254,6 +370,10 @@ export default function MapScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  mapWrap: {
+    flex: 1,
+    position: "relative",
   },
   map: {
     flex: 1,
