@@ -86,6 +86,7 @@ export default function LeaderboardScreen() {
   const [currentUser, setCurrentUser] = useState<LeaderboardItem | null>(null);
   const [loading, setLoading] = useState(false);
   const [currentUserRewards, setCurrentUserRewards] = useState(0);
+  const [eggUnlockCount, setEggUnlockCount] = useState(0);
 
   const fetchLeaderboardData = async () => {
     try {
@@ -156,6 +157,14 @@ export default function LeaderboardScreen() {
       if (currentUserData) {
         setCurrentUserRewards(currentUserData.total_points || 0);
       }
+
+      // Fetch egg unlock count
+      const { count: eggCount } = await supabase
+        .from("egg_unlocks")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id);
+
+      setEggUnlockCount(eggCount || 0);
 
       // For now, use global leaderboard for both friends and city tabs
       // TODO: Implement friends-only leaderboard based on friendships table
@@ -346,10 +355,9 @@ export default function LeaderboardScreen() {
               style={styles.avatarImage}
             />
           </View>
-          <Text style={styles.headerTitle}>Wild Goose Chase</Text>
           <View style={styles.eggCounter}>
             <MaterialIcons name="egg" size={16} color="#008B5E" />
-            <Text style={styles.eggCountText}>{currentUserRewards} Eggs</Text>
+            <Text style={styles.eggCountText}>{eggUnlockCount} Eggs</Text>
           </View>
         </View>
 

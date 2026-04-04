@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   calloutContainer: {
-    backgroundColor: "white",
+    backgroundColor: "#FFFBFF",
     borderRadius: 8,
     padding: 12,
     width: 250,
@@ -180,24 +180,26 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   calloutTitle: {
-    fontWeight: "bold",
+    fontWeight: "800",
     fontSize: 16,
     marginBottom: 4,
+    color: "#383A1A",
   },
   calloutDescription: {
     fontSize: 14,
-    color: "#444",
+    color: "#656743",
     marginBottom: 8,
+    fontWeight: "500",
   },
   calloutMeta: {
     fontSize: 12,
-    color: "#888",
+    color: "#656743",
     fontWeight: "600",
-    marginBottom: 10, // Added margin to space out the button
+    marginBottom: 10,
   },
   // NEW: Styles for the unlock/locked buttons
   redeemButton: {
-    backgroundColor: "#4CAF50", // Nice green color
+    backgroundColor: "#007257",
     paddingVertical: 8,
     borderRadius: 6,
     alignItems: "center",
@@ -207,13 +209,15 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
   lockedButton: {
-    backgroundColor: "#E0E0E0", // Grayed out color
+    backgroundColor: "rgba(0, 114, 87, 0.1)",
     paddingVertical: 8,
     borderRadius: 6,
     alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(0, 114, 87, 0.3)",
   },
   lockedText: {
-    color: "#757575",
+    color: "#426982",
     fontWeight: "bold",
   },
 });

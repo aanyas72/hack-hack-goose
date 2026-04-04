@@ -331,10 +331,9 @@ export default function ProfileScreen() {
               style={styles.avatarImage}
             />
           </View>
-          <Text style={styles.headerTitle}>Wild Goose Chase</Text>
           <View style={styles.eggCounter}>
             <MaterialIcons name="egg" size={16} color="#008B5E" />
-            <Text style={styles.eggCountText}>{eggUnlockCount} Geese</Text>
+            <Text style={styles.eggCountText}>{eggUnlockCount} Eggs</Text>
           </View>
         </View>
 
