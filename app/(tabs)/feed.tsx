@@ -194,7 +194,7 @@ const MOCK_POSTS: Post[] = [
 ];
 
 export default function FeedScreen() {
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<Post[]>(MOCK_POSTS);
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [eggUnlockCount, setEggUnlockCount] = useState(0);

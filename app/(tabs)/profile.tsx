@@ -18,6 +18,16 @@ import {
 } from "react-native";
 import { supabase } from "../../lib/supabase";
 
+/** Same fallback as feed when a review has no `image_url` (see feed `fetchFriendsReviews`). */
+const FEED_REVIEW_IMAGE_FALLBACK =
+  "https://lh3.googleusercontent.com/aida-public/AB6AXuCk3N6cyEw-tmUCGmJ4A5_XJGJkSP5yi0gE79WfYMf54A1YMJ84esShl1AUn5LHPjjtCGvtqHLH3Ye-7usPPSVlFNeEK89-J4Douj-E29ttNF2AX92Djzf6PfjSOF6gYvOiJVLT2_tEu_mmgY2fLc_x0xwgkFKpfzcTzwmLH9q-zZu-Qvcn8PulHNatm4QCbB3RJBSpSaTjzCebuNlXKodg43WEy40OyzQevkVYPwvf1ioqesAeE1nhoWVIUzQ5gWSwDa0580CJ0A";
+
+function reviewImageUriForDisplay(imageUrl: string | null): string {
+  return typeof imageUrl === "string" && imageUrl.trim()
+    ? imageUrl.trim()
+    : FEED_REVIEW_IMAGE_FALLBACK;
+}
+
 interface GooseCard {
   id: string;
   name: string;
@@ -91,8 +101,18 @@ interface Friend {
   display_name: string;
 }
 
+interface ProfileReview {
+  id: string;
+  rating: number;
+  body: string | null;
+  imageUrl: string | null;
+  submittedAt: string;
+  eggLabel: string | null;
+}
+
 export default function ProfileScreen() {
   const [geese, setGeese] = useState<GooseCard[]>([]);
+  const [reviews, setReviews] = useState<ProfileReview[]>([]);
   const [userData, setUserData] = useState<any>(null);
   const [eggUnlockCount, setEggUnlockCount] = useState(0);
   const [friendCount, setFriendCount] = useState(0);
@@ -101,7 +121,9 @@ export default function ProfileScreen() {
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"geese" | "friends">("geese");
+  const [activeTab, setActiveTab] = useState<
+    "geese" | "reviews" | "friends"
+  >("geese");
   const [friends, setFriends] = useState<Friend[]>([]);
   const [friendsLoading, setFriendsLoading] = useState(false);
 
@@ -247,12 +269,52 @@ export default function ProfileScreen() {
       } = await supabase.auth.getUser();
 
       if (!user) {
+        setReviews([]);
         setLoading(false);
         return;
       }
 
       setCurrentUserId(user.id);
       await fetchFriendsList(user.id);
+
+      const { data: reviewsData, error: reviewsError } = await supabase
+        .from("reviews")
+        .select(
+          `
+          id,
+          rating,
+          body,
+          image_url,
+          submitted_at,
+          eggs:egg_id (label)
+        `,
+        )
+        .eq("user_id", user.id)
+        .order("submitted_at", { ascending: true });
+
+      if (reviewsError) {
+        console.error("Error fetching reviews:", reviewsError);
+        setReviews([]);
+      } else {
+        setReviews(
+          (reviewsData || []).map((row) => {
+            const eggsRel = row.eggs as
+              | { label: string }
+              | { label: string }[]
+              | null
+              | undefined;
+            const egg = Array.isArray(eggsRel) ? eggsRel[0] : eggsRel;
+            return {
+              id: row.id,
+              rating: row.rating,
+              body: row.body,
+              imageUrl: row.image_url,
+              submittedAt: row.submitted_at,
+              eggLabel: egg?.label ?? null,
+            };
+          }),
+        );
+      }
 
       const { data: userData } = await supabase
         .from("users")
@@ -409,17 +471,42 @@ export default function ProfileScreen() {
           >
             <MaterialIcons
               name="pets"
-              size={20}
+              size={18}
               color={activeTab === "geese" ? "#007257" : "#999"}
-              style={{ marginRight: 8 }}
+              style={styles.tabIcon}
             />
             <Text
               style={[
                 styles.tabText,
                 activeTab === "geese" && styles.tabTextActive,
               ]}
+              numberOfLines={1}
             >
               Geese
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.tabButton,
+              activeTab === "reviews" && styles.tabButtonActive,
+            ]}
+            onPress={() => setActiveTab("reviews")}
+          >
+            <MaterialIcons
+              name="rate-review"
+              size={18}
+              color={activeTab === "reviews" ? "#007257" : "#999"}
+              style={styles.tabIcon}
+            />
+            <Text
+              style={[
+                styles.tabText,
+                activeTab === "reviews" && styles.tabTextActive,
+              ]}
+              numberOfLines={1}
+            >
+              Reviews
             </Text>
           </TouchableOpacity>
 
@@ -432,15 +519,16 @@ export default function ProfileScreen() {
           >
             <MaterialIcons
               name="group"
-              size={20}
+              size={18}
               color={activeTab === "friends" ? "#007257" : "#999"}
-              style={{ marginRight: 8 }}
+              style={styles.tabIcon}
             />
             <Text
               style={[
                 styles.tabText,
                 activeTab === "friends" && styles.tabTextActive,
               ]}
+              numberOfLines={1}
             >
               Friends ({friendCount})
             </Text>
@@ -504,6 +592,59 @@ export default function ProfileScreen() {
                   <Text style={styles.noResultsText}>No users found</Text>
                 </View>
               )}
+          </View>
+        )}
+
+        {/* Reviews list */}
+        {activeTab === "reviews" && (
+          <View style={styles.reviewsSection}>
+            {reviews.length > 0 ? (
+              reviews.map((rev) => (
+                <View key={rev.id} style={styles.reviewItemCard}>
+                  <Text style={styles.reviewItemLocation} numberOfLines={2}>
+                    {rev.eggLabel || "Egg"}
+                  </Text>
+                  <View style={styles.reviewItemStars}>
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <MaterialIcons
+                        key={star}
+                        name={star <= rev.rating ? "star" : "star-border"}
+                        size={18}
+                        color="#C29800"
+                      />
+                    ))}
+                  </View>
+                  {/* Match feed PostCard: image container + gradient, then caption-style body */}
+                  <View style={styles.reviewFeedImageContainer}>
+                    <Image
+                      source={{ uri: reviewImageUriForDisplay(rev.imageUrl) }}
+                      style={styles.reviewFeedImage}
+                      resizeMode="cover"
+                    />
+                    <View style={styles.reviewFeedImageGradient} />
+                  </View>
+                  <Text style={styles.reviewItemCaption}>
+                    {rev.body || "No review text"}
+                  </Text>
+                  <Text style={styles.reviewItemDate}>
+                    {new Date(rev.submittedAt).toLocaleString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
+                  </Text>
+                </View>
+              ))
+            ) : (
+              <View style={styles.reviewsEmpty}>
+                <Text style={styles.reviewsEmptyText}>
+                  No reviews yet. Unlock an egg and leave a review to see it
+                  here.
+                </Text>
+              </View>
+            )}
           </View>
         )}
 
@@ -721,6 +862,71 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginTop: 32,
   },
+  reviewsSection: {
+    paddingHorizontal: 16,
+    marginTop: 24,
+    paddingBottom: 8,
+    gap: 14,
+  },
+  reviewItemCard: {
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "rgba(187, 188, 146, 0.35)",
+  },
+  reviewItemLocation: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#383A1A",
+    marginBottom: 8,
+  },
+  reviewItemStars: {
+    flexDirection: "row",
+    marginBottom: 10,
+  },
+  reviewFeedImageContainer: {
+    position: "relative",
+    height: 200,
+    borderRadius: 8,
+    overflow: "hidden",
+    marginBottom: 16,
+  },
+  reviewFeedImage: {
+    width: "100%",
+    height: "100%",
+  },
+  reviewFeedImageGradient: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 80,
+    backgroundColor: "rgba(0, 0, 0, 0.2)",
+  },
+  reviewItemCaption: {
+    fontSize: 13,
+    fontStyle: "italic",
+    color: "#656743",
+    lineHeight: 20,
+    marginBottom: 16,
+  },
+  reviewItemDate: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#999",
+  },
+  reviewsEmpty: {
+    paddingVertical: 32,
+    alignItems: "center",
+  },
+  reviewsEmptyText: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: "#656743",
+    lineHeight: 20,
+    textAlign: "center",
+  },
   galleryHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -895,12 +1101,16 @@ const styles = StyleSheet.create({
     borderBottomColor: "#efefef",
     gap: 0,
   },
+  tabIcon: {
+    marginRight: 4,
+  },
   tabButton: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 12,
+    paddingHorizontal: 4,
     borderBottomWidth: 3,
     borderBottomColor: "transparent",
   },
@@ -908,7 +1118,7 @@ const styles = StyleSheet.create({
     borderBottomColor: "#007257",
   },
   tabText: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "600",
     color: "#999",
     fontFamily: "Poppins",
