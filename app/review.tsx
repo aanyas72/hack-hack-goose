@@ -1,245 +1,636 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  SafeAreaView,
+  ActivityIndicator,
+  Alert,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from "react-native";
+import { supabase } from "../lib/supabase";
 
-export default function ReviewModal() {
+export default function ReviewScreen() {
   const router = useRouter();
   const { egg } = useLocalSearchParams();
+  const parsedEgg = JSON.parse(egg as string);
+
   const [rating, setRating] = useState(5);
   const [body, setBody] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [basePoints, setBasePoints] = useState(0);
+  const [totalPoints, setTotalPoints] = useState(0);
+  const [imageUri, setImageUri] = useState<string | null>(null);
+  const [imageLoading, setImageLoading] = useState(false);
 
-  let eggData = null;
-  try {
-    if (egg) {
-      eggData = JSON.parse(egg as string);
+  useEffect(() => {
+    fetchEggUnlockPoints();
+  }, []);
+
+  const fetchEggUnlockPoints = async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data, error } = await supabase
+        .from("egg_unlocks")
+        .select("points")
+        .eq("user_id", user.id)
+        .eq("egg_id", parsedEgg.id)
+        .single();
+
+      if (data && data.points) {
+        setBasePoints(data.points);
+        setTotalPoints(data.points * 2); // base + 2x bonus
+      }
+    } catch (err) {
+      console.error("Error fetching unlock points:", err);
     }
-  } catch (e) {
-    console.error("Failed to parse egg data:", e);
-  }
+  };
 
-  const handleClose = () => {
+  const requestCameraPermissions = async () => {
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert(
+        "Permission Denied",
+        "Camera access is required to take a photo.",
+      );
+      return false;
+    }
+    return true;
+  };
+
+  const requestLibraryPermissions = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert(
+        "Permission Denied",
+        "Photos access is required to upload an image.",
+      );
+      return false;
+    }
+    return true;
+  };
+
+  const handleTakePhoto = async () => {
+    const hasPermission = await requestCameraPermissions();
+    if (!hasPermission) return;
+
+    setImageLoading(true);
+    try {
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        setImageUri(result.assets[0].uri);
+      }
+    } catch (error) {
+      console.error("Camera error:", error);
+      Alert.alert("Error", "Failed to take photo");
+    } finally {
+      setImageLoading(false);
+    }
+  };
+
+  const handlePickFromGallery = async () => {
+    const hasPermission = await requestLibraryPermissions();
+    if (!hasPermission) return;
+
+    setImageLoading(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        setImageUri(result.assets[0].uri);
+      }
+    } catch (error) {
+      console.error("Gallery error:", error);
+      Alert.alert("Error", "Failed to pick image");
+    } finally {
+      setImageLoading(false);
+    }
+  };
+
+  const uploadImageToSupabase = async (
+    uri: string,
+    userId: string,
+  ): Promise<string | null> => {
+    try {
+      const fileName = `${userId}/reviews/${parsedEgg.id}-${Date.now()}.jpg`;
+      const formData = new FormData();
+      formData.append("file", {
+        uri,
+        name: fileName,
+        type: "image/jpeg",
+      } as any);
+
+      const { data, error } = await supabase.storage
+        .from("review-images")
+        .upload(fileName, formData, {
+          contentType: "image/jpeg",
+        });
+
+      if (error) {
+        console.error("Upload error:", error);
+        return null;
+      }
+
+      // Get the public URL
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("review-images").getPublicUrl(fileName);
+
+      return publicUrl;
+    } catch (err) {
+      console.error("Image upload error:", err);
+      return null;
+    }
+  };
+
+  const handleSubmitReview = async () => {
+    if (!parsedEgg) return;
+
+    setSubmitting(true);
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        Alert.alert("Error", "Please sign in to submit a review");
+        return;
+      }
+
+      let imageUrl: string | null = null;
+      if (imageUri) {
+        imageUrl = await uploadImageToSupabase(imageUri, user.id);
+        if (!imageUrl) {
+          Alert.alert(
+            "Warning",
+            "Image upload failed, but review will be submitted without image",
+          );
+        }
+      }
+
+      // Submit the review
+      const { error: reviewError } = await supabase.rpc("submit_review", {
+        p_user_id: user.id,
+        p_egg_id: parsedEgg.id,
+        p_rating: rating,
+        p_body: body || null,
+      });
+
+      if (reviewError) {
+        console.error("Submit review error:", reviewError);
+        Alert.alert("Error", "Failed to submit review. Please try again.");
+        return;
+      }
+
+      // Create a goose record (this will trigger auto_add_to_gallery)
+      // First get the unlock record
+      const { data: unlockData } = await supabase
+        .from("egg_unlocks")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("egg_id", parsedEgg.id)
+        .single();
+
+      if (unlockData && imageUrl) {
+        // Update the review with image URL if image was uploaded
+        const { error: updateError } = await supabase
+          .from("reviews")
+          .update({ image_url: imageUrl })
+          .eq("user_id", user.id)
+          .eq("egg_id", parsedEgg.id);
+
+        if (updateError) {
+          console.error("Error updating review image:", updateError);
+        }
+      }
+
+      if (unlockData) {
+        const { error: gooseError } = await supabase.from("geese").insert({
+          user_id: user.id,
+          egg_id: parsedEgg.id,
+          unlock_id: unlockData.id,
+        });
+
+        if (gooseError) {
+          console.error("Error creating goose:", gooseError);
+        }
+      }
+
+      Alert.alert(
+        "Success",
+        `Review submitted! You earned ${totalPoints} points (${basePoints} base + ${basePoints} bonus).\n\nYour new goose has been added to your gallery!`,
+      );
+      router.back();
+    } catch (err) {
+      console.error("Submit review error:", err);
+      Alert.alert("Error", "Failed to submit review. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSkip = () => {
     router.back();
   };
 
-  const handleSubmit = async () => {
-    // TODO: Submit review to backend
-    console.log("Review submitted:", { rating, body, egg: eggData });
-    handleClose();
-  };
-
   return (
-    <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.keyboardView}
-      >
-        <View style={styles.overlay}>
-          {/* Close Button */}
-          <Pressable style={styles.closeButton} onPress={handleClose}>
-            <MaterialIcons name="close" size={28} color="#383A1A" />
-          </Pressable>
-
-          {/* Modal Content */}
-          <ScrollView
-            style={styles.modalContent}
-            showsVerticalScrollIndicator={false}
-            scrollEnabled={true}
-            bounces={true}
-            contentContainerStyle={styles.scrollContent}
-          >
-          {/* Title */}
-          <View style={styles.titleSection}>
-            <Text style={styles.modalTitle}>Share Your Review</Text>
-            {eggData?.label && (
-              <Text style={styles.eggLabel}>{eggData.label}</Text>
-            )}
-          </View>
-
-          {/* Rating Section */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>
-              How did you enjoy this place?
-            </Text>
-            <View style={styles.starContainer}>
-              {[1, 2, 3, 4, 5].map((star) => (
-                <Pressable
-                  key={star}
-                  onPress={() => setRating(star)}
-                  style={styles.starButton}
-                >
-                  <MaterialIcons
-                    name={star <= rating ? "star" : "star-outline"}
-                    size={40}
-                    color={star <= rating ? "#007257" : "#CCCCCC"}
-                  />
-                </Pressable>
-              ))}
-            </View>
-            <Text style={styles.ratingText}>{rating} out of 5 stars</Text>
-          </View>
-
-          {/* Comment Section */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Add a comment (optional)</Text>
-            <TextInput
-              style={styles.commentInput}
-              placeholder="What did you love about this place?"
-              placeholderTextColor="#999999"
-              multiline
-              numberOfLines={4}
-              value={body}
-              onChangeText={setBody}
-              textAlignVertical="top"
-            />
-          </View>
-
-          {/* Info Box */}
-          <View style={styles.infoBox}>
-            <MaterialIcons name="info" size={16} color="#007257" />
-            <Text style={styles.infoText}>
-              Earn 2x points when you submit a review!
-            </Text>
-          </View>
-
-          {/* Submit Button */}
-          <Pressable style={styles.submitButton} onPress={handleSubmit}>
-            <MaterialIcons name="send" size={18} color="#FFFFFF" />
-            <Text style={styles.submitButtonText}>Submit Review</Text>
-          </Pressable>
-
-          <View style={{ height: 20 }} />
-        </ScrollView>
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={handleSkip} style={styles.backButton}>
+          <Text style={styles.backText}>← Back to Map</Text>
+        </TouchableOpacity>
+        <Text style={styles.title}>Review Your Goose</Text>
       </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+
+      <ScrollView
+        style={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.content}>
+          <Text style={styles.gooseInfo}>
+            You redeemed the {parsedEgg.goose_theme} goose from{" "}
+            {parsedEgg.biz_name}!
+          </Text>
+
+          {/* Points Breakdown */}
+          <View style={styles.pointsSection}>
+            <Text style={styles.pointsTitle}>Points You'll Earn</Text>
+
+            <View style={styles.pointsBreakdown}>
+              <View style={styles.pointsRow}>
+                <View>
+                  <Text style={styles.pointsLabel}>Base Points</Text>
+                  <Text style={styles.pointsDescription}>
+                    From redeeming egg
+                  </Text>
+                </View>
+                <Text style={styles.pointsValue}>{basePoints}</Text>
+              </View>
+
+              <View style={styles.pointsDivider} />
+
+              <View style={styles.pointsRow}>
+                <View>
+                  <Text style={styles.pointsLabel}>Review Bonus</Text>
+                  <Text style={styles.pointsDescription}>
+                    2x points for review
+                  </Text>
+                </View>
+                <Text style={styles.pointsValue}>{basePoints}</Text>
+              </View>
+
+              <View style={styles.pointsDivider} />
+
+              <View style={styles.pointsRow}>
+                <Text style={styles.totalLabel}>Total Points</Text>
+                <Text style={styles.totalValue}>{totalPoints}</Text>
+              </View>
+            </View>
+
+            <View style={styles.bonusAlert}>
+              <Text style={styles.bonusText}>
+                ✨ Double your points by submitting a review!
+              </Text>
+            </View>
+          </View>
+
+          <Text style={styles.label}>Rating (1-5):</Text>
+          <View style={styles.ratingContainer}>
+            {[1, 2, 3, 4, 5].map((star) => (
+              <TouchableOpacity
+                key={star}
+                onPress={() => setRating(star)}
+                style={styles.starButton}
+              >
+                <Text
+                  style={[styles.star, rating >= star && styles.starSelected]}
+                >
+                  ★
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <Text style={styles.label}>Review (optional):</Text>
+          <TextInput
+            style={styles.textInput}
+            multiline
+            numberOfLines={4}
+            placeholder="Share your thoughts about this goose..."
+            value={body}
+            onChangeText={setBody}
+            maxLength={500}
+          />
+
+          {/* Image Section */}
+          <Text style={styles.label}>Add a Photo (optional):</Text>
+          <View style={styles.imageButtonContainer}>
+            <TouchableOpacity
+              style={[
+                styles.imageButton,
+                imageLoading && styles.disabledButton,
+              ]}
+              onPress={handleTakePhoto}
+              disabled={imageLoading || submitting}
+            >
+              <Text style={styles.imageButtonText}>📷 Take Photo</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.imageButton,
+                imageLoading && styles.disabledButton,
+              ]}
+              onPress={handlePickFromGallery}
+              disabled={imageLoading || submitting}
+            >
+              <Text style={styles.imageButtonText}>🖼️ Pick from Gallery</Text>
+            </TouchableOpacity>
+          </View>
+
+          {imageUri && (
+            <View style={styles.selectedImageContainer}>
+              <Image source={{ uri: imageUri }} style={styles.selectedImage} />
+              <TouchableOpacity
+                style={styles.removeImageButton}
+                onPress={() => setImageUri(null)}
+              >
+                <Text style={styles.removeImageText}>✕</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {imageLoading && (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color="#007AFF" />
+              <Text style={styles.loadingText}>Processing image...</Text>
+            </View>
+          )}
+
+          <View style={styles.buttonContainer}>
+            <TouchableOpacity style={styles.skipButton} onPress={handleSkip}>
+              <Text style={styles.skipText}>Skip Review</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.submitButton, submitting && styles.disabledButton]}
+              onPress={handleSubmitReview}
+              disabled={submitting}
+            >
+              <Text style={styles.submitText}>
+                {submitting ? "Submitting..." : "Submit Review"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "flex-end",
-  },
-  keyboardView: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
-  overlay: {
-    flex: 1,
-    maxHeight: "90%",
-    backgroundColor: "#FFFBFF",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingTop: 16,
-    position: "relative",
-    display: "flex",
-  },
-  closeButton: {
-    position: "absolute",
-    top: 12,
-    right: 12,
-    zIndex: 10,
-    padding: 8,
-  },
-  modalContent: {
-    flex: 1,
-    paddingHorizontal: 24,
-    paddingTop: 40,
+    backgroundColor: "#f5f5f5",
   },
   scrollContent: {
-    paddingBottom: 24,
+    flex: 1,
   },
-  titleSection: {
-    marginBottom: 28,
-    alignItems: "center",
+  header: {
+    backgroundColor: "#fff",
+    paddingTop: 50,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: "#e0e0e0",
   },
-  modalTitle: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: "#383A1A",
-    letterSpacing: -0.5,
-    marginBottom: 8,
+  backButton: {
+    marginBottom: 10,
   },
-  eggLabel: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#656743",
-  },
-  section: {
-    marginBottom: 24,
-    gap: 12,
-  },
-  sectionTitle: {
+  backText: {
     fontSize: 16,
-    fontWeight: "700",
-    color: "#383A1A",
+    color: "#007AFF",
   },
-  starContainer: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 12,
-  },
-  starButton: {
-    padding: 8,
-  },
-  ratingText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#656743",
+  title: {
+    fontSize: 24,
+    fontWeight: "bold",
     textAlign: "center",
   },
-  commentInput: {
-    borderWidth: 1,
-    borderColor: "rgba(0, 114, 87, 0.2)",
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 14,
-    color: "#383A1A",
-    minHeight: 100,
+  content: {
+    flex: 1,
+    padding: 20,
   },
-  submitButton: {
-    backgroundColor: "#007257",
-    borderRadius: 12,
-    paddingVertical: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
+  gooseInfo: {
+    fontSize: 18,
+    textAlign: "center",
+    marginBottom: 24,
+    color: "#333",
+    fontWeight: "600",
   },
-  submitButtonText: {
+  pointsSection: {
+    marginBottom: 28,
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    padding: 16,
+    borderLeftWidth: 4,
+    borderLeftColor: "#FFD700",
+  },
+  pointsTitle: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: "#333",
+    marginBottom: 16,
+    textAlign: "center",
   },
-  infoBox: {
-    backgroundColor: "rgba(137, 240, 203, 0.2)",
-    borderLeftWidth: 4,
-    borderLeftColor: "#007257",
-    borderRadius: 8,
-    paddingHorizontal: 12,
+  pointsBreakdown: {
+    marginBottom: 16,
+  },
+  pointsRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: 12,
+  },
+  pointsLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#333",
+  },
+  pointsDescription: {
+    fontSize: 12,
+    color: "#666",
+    marginTop: 2,
+  },
+  pointsValue: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#FFD700",
+  },
+  pointsDivider: {
+    height: 1,
+    backgroundColor: "#e0e0e0",
+  },
+  totalLabel: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#333",
+  },
+  totalValue: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: "#4CAF50",
+  },
+  bonusAlert: {
+    backgroundColor: "#FFF8E1",
+    borderRadius: 8,
+    padding: 12,
+    borderLeftWidth: 3,
+    borderLeftColor: "#FFB300",
+  },
+  bonusText: {
+    fontSize: 13,
+    color: "#8B6F47",
+    fontWeight: "600",
+    textAlign: "center",
+  },
+  label: {
+    fontSize: 16,
+    fontWeight: "600",
+    marginBottom: 10,
+    color: "#333",
+  },
+  ratingContainer: {
+    flexDirection: "row",
+    justifyContent: "center",
+    marginBottom: 20,
+  },
+  starButton: {
+    padding: 5,
+  },
+  star: {
+    fontSize: 30,
+    color: "#ddd",
+  },
+  starSelected: {
+    color: "#FFD700",
+  },
+  textInput: {
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    backgroundColor: "#fff",
+    minHeight: 100,
+    textAlignVertical: "top",
+    marginBottom: 20,
+  },
+  imageButtonContainer: {
     flexDirection: "row",
     gap: 10,
-    alignItems: "center",
-    marginBottom: 24,
+    marginBottom: 20,
   },
-  infoText: {
-    fontSize: 13,
-    fontWeight: "500",
-    color: "#004533",
+  imageButton: {
     flex: 1,
+    backgroundColor: "#007AFF",
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  imageButtonText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  selectedImageContainer: {
+    position: "relative",
+    marginBottom: 20,
+    borderRadius: 8,
+    overflow: "hidden",
+    backgroundColor: "#f0f0f0",
+  },
+  selectedImage: {
+    width: "100%",
+    height: 200,
+    borderRadius: 8,
+  },
+  removeImageButton: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  removeImageText: {
+    color: "#fff",
+    fontSize: 18,
+    fontWeight: "bold",
+  },
+  loadingContainer: {
+    alignItems: "center",
+    paddingVertical: 20,
+    marginBottom: 20,
+  },
+  loadingText: {
+    marginTop: 10,
+    color: "#666",
+    fontSize: 14,
+  },
+  buttonContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 20,
+    marginBottom: 40,
+  },
+  skipButton: {
+    flex: 1,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#ddd",
+    paddingVertical: 15,
+    borderRadius: 8,
+    marginRight: 10,
+    alignItems: "center",
+  },
+  skipText: {
+    fontSize: 16,
+    color: "#666",
+  },
+  submitButton: {
+    flex: 1,
+    backgroundColor: "#4CAF50",
+    paddingVertical: 15,
+    borderRadius: 8,
+    marginLeft: 10,
+    alignItems: "center",
+  },
+  disabledButton: {
+    backgroundColor: "#ccc",
+  },
+  submitText: {
+    fontSize: 16,
+    color: "#fff",
+    fontWeight: "bold",
   },
 });

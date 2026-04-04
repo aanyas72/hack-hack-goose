@@ -154,6 +154,7 @@ create table public.reviews (
   unlock_id    uuid not null references public.egg_unlocks (id) on delete cascade,
   rating       smallint not null check (rating between 1 and 5),
   body         text,
+  image_url    text,                               -- optional review image
   bonus_points integer not null default 0,        -- = base points (doubling)
   submitted_at timestamptz not null default now(),
   unique (user_id, egg_id)                        -- one review per egg
@@ -605,7 +606,8 @@ for each row execute function public.handle_new_user();
 insert into storage.buckets (id, name, public)
 values
   ('goose-assets', 'goose-assets', true),
-  ('avatars',     'avatars',     true)
+  ('avatars',     'avatars',     true),
+  ('review-images', 'review-images', true)
 on conflict (id) do nothing;
 
 -- Storage RLS: users can upload to their own folder
@@ -619,6 +621,17 @@ create policy "avatars: own upload"
 create policy "avatars: public read"
   on storage.objects for select
   using (bucket_id = 'avatars');
+
+create policy "review-images: own upload"
+  on storage.objects for insert
+  with check (
+    bucket_id = 'review-images'
+    and auth.uid()::text = (storage.foldername(name))[1]
+  );
+
+create policy "review-images: public read"
+  on storage.objects for select
+  using (bucket_id = 'review-images');
 
 create policy "goose-assets: service role upload"
   on storage.objects for insert
