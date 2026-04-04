@@ -1,7 +1,8 @@
+import { supabase } from "@/lib/supabase";
 import { MaterialIcons } from "@expo/vector-icons";
-import { useFocusEffect } from "@react-navigation/native";
-import React, { useCallback, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   FlatList,
   Image,
   Pressable,
@@ -11,147 +12,12 @@ import {
   Text,
   View,
 } from "react-native";
-import { supabase } from "../../lib/supabase";
-
-// Mock Data
-const MOCK_LEADERBOARD_DATA = [
-  {
-    id: "1",
-    rank: 1,
-    username: "Sarah Dash",
-    eggs: 3120,
-    pet: "Runner Duck",
-    petColor: "#007257",
-    medal: "gold",
-  },
-  {
-    id: "2",
-    rank: 2,
-    username: "Leo Geese",
-    eggs: 2450,
-    pet: "Scout Duck",
-    petColor: "#426982",
-    medal: "silver",
-  },
-  {
-    id: "3",
-    rank: 3,
-    username: "Mike Pond",
-    eggs: 1980,
-    pet: "Quacker",
-    petColor: "#426982",
-    medal: "bronze",
-  },
-  {
-    id: "4",
-    rank: 4,
-    username: "Mallard Master",
-    eggs: 1740,
-    pet: "Scout Duck",
-    petColor: "#007257",
-  },
-  {
-    id: "5",
-    rank: 5,
-    username: "GooseHunter99",
-    eggs: 1620,
-    pet: "Runner Duck",
-    petColor: "#8f535a",
-    isCurrentUser: true,
-  },
-  {
-    id: "6",
-    rank: 6,
-    username: "Kayla Bakes",
-    eggs: 1410,
-    pet: "Quacker",
-    petColor: "#426982",
-  },
-  {
-    id: "7",
-    rank: 7,
-    username: "Dilly Dally",
-    eggs: 1220,
-    pet: "Junior Hatch",
-    petColor: "#426982",
-  },
-];
 
 const MEDAL_COLORS = {
   gold: "#FCD34D",
   silver: "#E5E7EB",
   bronze: "#FDBA74",
 };
-
-const MEDAL_ICONS = {
-  gold: "♕",
-  silver: "✦",
-  bronze: "⚝",
-};
-
-// Mock data for city leaderboard
-const CITY_LEADERBOARD_DATA = [
-  {
-    id: "1",
-    rank: 1,
-    username: "Alex Runner",
-    eggs: 4850,
-    pet: "Speed Duck",
-    petColor: "#007257",
-    medal: "gold",
-  },
-  {
-    id: "2",
-    rank: 2,
-    username: "Jordan Swift",
-    eggs: 4320,
-    pet: "Flash Goose",
-    petColor: "#426982",
-    medal: "silver",
-  },
-  {
-    id: "3",
-    rank: 3,
-    username: "Casey Chase",
-    eggs: 3890,
-    pet: "Quick Duck",
-    petColor: "#426982",
-    medal: "bronze",
-  },
-  {
-    id: "4",
-    rank: 4,
-    username: "Taylor Swift",
-    eggs: 3210,
-    pet: "Speedy",
-    petColor: "#007257",
-  },
-  {
-    id: "5",
-    rank: 5,
-    username: "GooseHunter99",
-    eggs: 1620,
-    pet: "Runner Duck",
-    petColor: "#8f535a",
-    isCurrentUser: true,
-  },
-  {
-    id: "6",
-    rank: 6,
-    username: "Morgan Lee",
-    eggs: 2890,
-    pet: "Quacker Pro",
-    petColor: "#426982",
-  },
-  {
-    id: "7",
-    rank: 7,
-    username: "Riley Park",
-    eggs: 2450,
-    pet: "Dash Duck",
-    petColor: "#426982",
-  },
-];
 
 // Helper to get initials from name
 const getInitials = (name: string) => {
@@ -183,7 +49,7 @@ const getAvatarColor = (username: string) => {
 
 interface LeaderboardItem {
   id: string;
-  rank: number;
+  rank: number | null;
   username: string;
   eggs: number;
   pet: string;
@@ -192,41 +58,129 @@ interface LeaderboardItem {
   isCurrentUser?: boolean;
 }
 
+const PET_NAMES = [
+  "Runner Duck",
+  "Scout Duck",
+  "Quacker",
+  "Flash Goose",
+  "Speed Duck",
+  "Speedy",
+  "Quick Duck",
+];
+const PET_COLORS = ["#007257", "#426982", "#8f535a", "#F59E0B"];
+
+// Generate consistent pet and color for a user based on their ID
+const generatePetForUser = (userId: string) => {
+  const hash = userId
+    .split("")
+    .reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  const petName = PET_NAMES[hash % PET_NAMES.length];
+  const petColor = PET_COLORS[hash % PET_COLORS.length];
+  return { pet: petName, petColor };
+};
+
 export default function LeaderboardScreen() {
   const [activeTab, setActiveTab] = useState<"friends" | "city">("friends");
-  const [eggUnlockCount, setEggUnlockCount] = useState(0);
-  const currentUserRewards = 820;
-  const rewardTarget = 1000;
-  const rewardProgress = (currentUserRewards / rewardTarget) * 100;
+  const [friendsData, setFriendsData] = useState<LeaderboardItem[]>([]);
+  const [cityData, setCityData] = useState<LeaderboardItem[]>([]);
+  const [currentUser, setCurrentUser] = useState<LeaderboardItem | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [currentUserRewards, setCurrentUserRewards] = useState(0);
 
-  useFocusEffect(
-    useCallback(() => {
-      fetchEggCount();
-    }, []),
-  );
-
-  const fetchEggCount = async () => {
+  const fetchLeaderboardData = async () => {
     try {
+      setLoading(true);
+
+      // Get current user
       const {
         data: { user },
       } = await supabase.auth.getUser();
 
-      if (!user) return;
+      if (!user) {
+        console.log("No authenticated user");
+        return;
+      }
 
-      // Fetch egg unlock count
-      const { count: eggCount } = await supabase
-        .from("egg_unlocks")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", user.id);
+      // Fetch global (city-level) leaderboard
+      const { data: globalLeaderboard, error: globalError } = await supabase
+        .from("leaderboard")
+        .select("id, user_id, rank, total_points")
+        .order("rank", { ascending: true })
+        .limit(7);
 
-      setEggUnlockCount(eggCount || 0);
-    } catch (err) {
-      console.error("Error fetching egg count:", err);
+      if (globalError) throw globalError;
+
+      // Fetch user details for each leaderboard entry
+      let processedLeaderboard: LeaderboardItem[] = [];
+      if (globalLeaderboard) {
+        const userIds = globalLeaderboard.map((entry) => entry.user_id);
+        const { data: users, error: usersError } = await supabase
+          .from("users")
+          .select("id, username")
+          .in("id", userIds);
+
+        if (usersError) throw usersError;
+
+        processedLeaderboard = globalLeaderboard.map((entry) => {
+          const userData = users?.find((u) => u.id === entry.user_id);
+          const { pet, petColor } = generatePetForUser(entry.user_id);
+          const medal =
+            entry.rank === 1
+              ? "gold"
+              : entry.rank === 2
+                ? "silver"
+                : entry.rank === 3
+                  ? "bronze"
+                  : undefined;
+
+          return {
+            id: entry.id || entry.user_id,
+            rank: entry.rank,
+            username: userData?.username || "Unknown User",
+            eggs: entry.total_points || 0,
+            pet,
+            petColor,
+            medal,
+            isCurrentUser: entry.user_id === user.id,
+          };
+        });
+      }
+
+      // Fetch current user data (for reward progress)
+      const { data: currentUserData } = await supabase
+        .from("users")
+        .select("total_points")
+        .eq("id", user.id)
+        .single();
+
+      if (currentUserData) {
+        setCurrentUserRewards(currentUserData.total_points || 0);
+      }
+
+      // For now, use global leaderboard for both friends and city tabs
+      // TODO: Implement friends-only leaderboard based on friendships table
+      setFriendsData(processedLeaderboard);
+      setCityData(processedLeaderboard);
+
+      // Find and set current user
+      const currUser = processedLeaderboard.find((item) => item.isCurrentUser);
+      if (currUser) {
+        setCurrentUser(currUser);
+      }
+    } catch (error) {
+      console.error("Error fetching leaderboard:", error);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const leaderboardData =
-    activeTab === "friends" ? MOCK_LEADERBOARD_DATA : CITY_LEADERBOARD_DATA;
+  useEffect(() => {
+    fetchLeaderboardData();
+  }, []);
+
+  const leaderboardData = activeTab === "friends" ? friendsData : cityData;
+  const rewardTarget = 1000;
+  const rewardProgress = (currentUserRewards / rewardTarget) * 100;
 
   const PodiumCard = ({
     item,
@@ -392,98 +346,122 @@ export default function LeaderboardScreen() {
               style={styles.avatarImage}
             />
           </View>
+          <Text style={styles.headerTitle}>Wild Goose Chase</Text>
           <View style={styles.eggCounter}>
             <MaterialIcons name="egg" size={16} color="#008B5E" />
-            <Text style={styles.eggCountText}>{eggUnlockCount} Eggs</Text>
+            <Text style={styles.eggCountText}>{currentUserRewards} Eggs</Text>
           </View>
         </View>
 
-        {/* Title & Toggle Buttons */}
-        <View style={styles.titleSection}>
-          <Text style={styles.pageTitle}>Top Chasers</Text>
-          <View style={styles.toggleContainer}>
-            <Pressable
-              style={[
-                styles.toggleButton,
-                activeTab === "friends" && styles.toggleButtonActive,
-              ]}
-              onPress={() => setActiveTab("friends")}
-            >
-              <Text
-                style={[
-                  styles.toggleButtonText,
-                  activeTab === "friends" && styles.toggleButtonTextActive,
-                ]}
-              >
-                Friends
-              </Text>
-            </Pressable>
-            <Pressable
-              style={[
-                styles.toggleButton,
-                activeTab === "city" && styles.toggleButtonActive,
-              ]}
-              onPress={() => setActiveTab("city")}
-            >
-              <Text
-                style={[
-                  styles.toggleButtonText,
-                  activeTab === "city" && styles.toggleButtonTextActive,
-                ]}
-              >
-                City
-              </Text>
-            </Pressable>
+        {loading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#007257" />
+            <Text style={styles.loadingText}>Loading leaderboard...</Text>
           </View>
-        </View>
-
-        {/* Podium */}
-        <View style={styles.podiumSection}>
-          <View style={styles.podiumContainer}>
-            <PodiumCard item={leaderboardData[1]} size="medium" />
-            <PodiumCard item={leaderboardData[0]} size="large" />
-            <PodiumCard item={leaderboardData[2]} size="small" />
-          </View>
-        </View>
-
-        {/* Leaderboard List */}
-        <View style={styles.listSection}>
-          <FlatList
-            data={leaderboardData}
-            renderItem={({ item }) => <LeaderboardItemComponent item={item} />}
-            keyExtractor={(item) => item.id}
-            scrollEnabled={false}
-          />
-        </View>
-
-        {/* Reward Progress Card */}
-        <View style={styles.rewardCard}>
-          <View style={styles.rewardHeader}>
-            <View>
-              <Text style={styles.rewardTitle}>Almost there!</Text>
-              <Text style={styles.rewardSubtitle}>
-                Earn a $10 local gift card at 1,000 points
-              </Text>
+        ) : (
+          <>
+            {/* Title & Toggle Buttons */}
+            <View style={styles.titleSection}>
+              <Text style={styles.pageTitle}>Top Chasers</Text>
+              <View style={styles.toggleContainer}>
+                <Pressable
+                  style={[
+                    styles.toggleButton,
+                    activeTab === "friends" && styles.toggleButtonActive,
+                  ]}
+                  onPress={() => setActiveTab("friends")}
+                >
+                  <Text
+                    style={[
+                      styles.toggleButtonText,
+                      activeTab === "friends" && styles.toggleButtonTextActive,
+                    ]}
+                  >
+                    Friends
+                  </Text>
+                </Pressable>
+                <Pressable
+                  style={[
+                    styles.toggleButton,
+                    activeTab === "city" && styles.toggleButtonActive,
+                  ]}
+                  onPress={() => setActiveTab("city")}
+                >
+                  <Text
+                    style={[
+                      styles.toggleButtonText,
+                      activeTab === "city" && styles.toggleButtonTextActive,
+                    ]}
+                  >
+                    City
+                  </Text>
+                </Pressable>
+              </View>
             </View>
-            <Text style={styles.rewardPercentage}>
-              {Math.round(rewardProgress)}%
-            </Text>
-          </View>
 
-          <View style={styles.progressBarContainer}>
-            <View
-              style={[styles.progressBar, { width: `${rewardProgress}%` }]}
-            />
-          </View>
+            {/* Podium */}
+            {leaderboardData.length >= 3 && (
+              <View style={styles.podiumSection}>
+                <View style={styles.podiumContainer}>
+                  <PodiumCard item={leaderboardData[1]} size="medium" />
+                  <PodiumCard item={leaderboardData[0]} size="large" />
+                  <PodiumCard item={leaderboardData[2]} size="small" />
+                </View>
+              </View>
+            )}
 
-          <View style={styles.progressLabels}>
-            <Text style={styles.progressLabel}>0 PTS</Text>
-            <Text style={styles.progressLabel}>1,000 PTS</Text>
-          </View>
-        </View>
+            {/* Leaderboard List */}
+            {leaderboardData.length > 0 && (
+              <View style={styles.listSection}>
+                <FlatList
+                  data={leaderboardData}
+                  renderItem={({ item }) => (
+                    <LeaderboardItemComponent item={item} />
+                  )}
+                  keyExtractor={(item) => item.id}
+                  scrollEnabled={false}
+                />
+              </View>
+            )}
 
-        {/* Spacing for bottom nav */}
-        <View style={{ height: 120 }} />
+            {leaderboardData.length === 0 && (
+              <View style={styles.emptyContainer}>
+                <Text style={styles.emptyText}>
+                  No leaderboard data available
+                </Text>
+              </View>
+            )}
+
+            {/* Reward Progress Card */}
+            <View style={styles.rewardCard}>
+              <View style={styles.rewardHeader}>
+                <View>
+                  <Text style={styles.rewardTitle}>Almost there!</Text>
+                  <Text style={styles.rewardSubtitle}>
+                    Earn a $10 local gift card at 1,000 points
+                  </Text>
+                </View>
+                <Text style={styles.rewardPercentage}>
+                  {Math.round(rewardProgress)}%
+                </Text>
+              </View>
+
+              <View style={styles.progressBarContainer}>
+                <View
+                  style={[styles.progressBar, { width: `${rewardProgress}%` }]}
+                />
+              </View>
+
+              <View style={styles.progressLabels}>
+                <Text style={styles.progressLabel}>0 PTS</Text>
+                <Text style={styles.progressLabel}>1,000 PTS</Text>
+              </View>
+            </View>
+
+            {/* Spacing for bottom nav */}
+            <View style={{ height: 120 }} />
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -790,5 +768,27 @@ const styles = StyleSheet.create({
     color: "#9B9B7D",
     textTransform: "uppercase",
     letterSpacing: 0.8,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingVertical: 60,
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#9B9B7D",
+  },
+  emptyContainer: {
+    paddingVertical: 60,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  emptyText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#9B9B7D",
   },
 });

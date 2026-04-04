@@ -1,5 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
+import { useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
   Alert,
@@ -102,6 +103,8 @@ export default function ProfileScreen() {
   const [friends, setFriends] = useState<Friend[]>([]);
   const [friendsLoading, setFriendsLoading] = useState(false);
 
+  const router = useRouter();
+
   useFocusEffect(
     useCallback(() => {
       fetchProfileData();
@@ -145,6 +148,7 @@ export default function ProfileScreen() {
         user_id_a,
         user_id_b,
         created_by: currentUserId,
+        status: "accepted",
       });
 
       if (error && error.code !== "23505") {
@@ -327,9 +331,10 @@ export default function ProfileScreen() {
               style={styles.avatarImage}
             />
           </View>
+          <Text style={styles.headerTitle}>Wild Goose Chase</Text>
           <View style={styles.eggCounter}>
             <MaterialIcons name="egg" size={16} color="#008B5E" />
-            <Text style={styles.eggCountText}>{eggUnlockCount} Eggs</Text>
+            <Text style={styles.eggCountText}>{eggUnlockCount} Geese</Text>
           </View>
         </View>
 
@@ -415,7 +420,7 @@ export default function ProfileScreen() {
         </View>
 
         {/* Friend Search Section */}
-        {activeTab === "geese" && (
+        {activeTab === "friends" && (
           <View style={styles.friendSearchSection}>
             <Text style={styles.friendSearchTitle}>Find Friends</Text>
             <View style={styles.searchContainer}>
@@ -517,7 +522,14 @@ export default function ProfileScreen() {
               <FlatList
                 data={friends}
                 renderItem={({ item }) => (
-                  <View style={styles.friendItemContainer}>
+                  <TouchableOpacity
+                    style={styles.friendItemContainer}
+                    onPress={() =>
+                      router.push(
+                        `/user-profile?userId=${item.id}&from=friends`,
+                      )
+                    }
+                  >
                     <View style={styles.friendAvatarContainer}>
                       <View
                         style={[
@@ -545,9 +557,9 @@ export default function ProfileScreen() {
                     <MaterialIcons
                       name="chevron-right"
                       size={24}
-                      color="#ddd"
+                      color="#007257"
                     />
-                  </View>
+                  </TouchableOpacity>
                 )}
                 keyExtractor={(item) => item.id}
                 scrollEnabled={false}
