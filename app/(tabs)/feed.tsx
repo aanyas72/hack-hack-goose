@@ -1,5 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import React, { useState } from "react";
+import { useFocusEffect } from "@react-navigation/native";
+import React, { useCallback, useState } from "react";
 import {
   FlatList,
   Image,
@@ -10,6 +11,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { supabase } from "../../lib/supabase";
 
 interface Post {
   id: string;
@@ -24,48 +26,6 @@ interface Post {
   liked?: boolean;
 }
 
-const MOCK_POSTS: Post[] = [
-  {
-    id: "1",
-    author: "Jamie Smith",
-    initials: "JS",
-    avatarColor: "#89F0CB",
-    location: "Jo's Coffee",
-    rating: 4.8,
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuCk3N6cyEw-tmUCGmJ4A5_XJGJkSP5yi0gE79WfYMf54A1YMJ84esShl1AUn5LHPjjtCGvtqHLH3Ye-7usPPSVlFNeEK89-J4Douj-E29ttNF2AX92Djzf6PfjSOF6gYvOiJVLT2_tEu_mmgY2fLc_x0xwgkFKpfzcTzwmLH9q-zZu-Qvcn8PulHNatm4QCbB3RJBSpSaTjzCebuNlXKodg43WEy40OyzQevkVYPwvf1ioqesAeE1nhoWVIUzQ5gWSwDa0580CJ0A",
-    caption:
-      "The oat milk latte here is a game changer. Super chill vibes for a Tuesday morning chase!",
-    likes: 42,
-  },
-  {
-    id: "2",
-    author: "Maya Kaur",
-    initials: "MK",
-    avatarColor: "#FEB2B9",
-    location: "The Donut Hole",
-    rating: 5.0,
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuDt5JDZAMzryk7IXg6vgwie2x5IeIacftEGL1ltxlRSqFwjoXxHAoeolI0eFQ8Wg-yeHy7dTVOhF6AKKzeIKBwLnyOOwcuZ6tNgZezlETDIN0lUXP7RnOSm25738ZrsKy-5hRqPHMYbdIjm4PvpXCJRqWb26cnp8H3Y0YHllwoJagzanQb3R8dQR6UUJrlmwPbHO66OLNcklNxDaw8JGA5l8G7l37luMaIbcW1YaSE2xeetIfm6fIIuspjrJ1wqFcOfnYCZUKtoIw",
-    caption:
-      "Found this hidden gem while chasing a golden goose! Best cinnamon sugar glaze I've ever had.",
-    likes: 67,
-  },
-  {
-    id: "3",
-    author: "David Lee",
-    initials: "DL",
-    avatarColor: "#B8DFFD",
-    location: "Gander Park",
-    rating: 4.5,
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuDFv8fuarVscL7KwXvpSutPw9mE5fGJLLNkESGL-3gs3kWMXj-VV-HYpjDTqPcB-WxecEIZ8MFmnPHNfnRSJlIcXetYTMfPTVWfdn5eEqoG2GnkYEu7IS59s7RNuSGMWv3qRCMuY2FI1noD1xNPAYcvDzjeiICrjske9Jh9Ig-X5zYABbilusPs8goZuIfvQbVArIZk0j-0mJO62A7cAbQjsMUonxNRMX1aSFZGgMOcDOWfAdkKhpKFRu99yWiDcRZNqib3m6erPQ",
-    caption:
-      "Perfect spot for the scavenger hunt. Lots of clues hidden near the lake!",
-    likes: 55,
-  },
-];
-
 const AVATAR_TEXT_COLORS = {
   "#89F0CB": "#004533",
   "#FEB2B9": "#4C1C24",
@@ -73,7 +33,107 @@ const AVATAR_TEXT_COLORS = {
 };
 
 export default function FeedScreen() {
-  const [posts, setPosts] = useState(MOCK_POSTS);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchFriendsReviews();
+    }, []),
+  );
+
+  const getInitials = (name: string): string => {
+    return name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const getAvatarColor = (): string => {
+    const colors = ["#89F0CB", "#FEB2B9", "#B8DFFD"];
+    return colors[Math.floor(Math.random() * colors.length)];
+  };
+
+  const fetchFriendsReviews = async () => {
+    try {
+      setLoading(true);
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
+      setCurrentUserId(user.id);
+
+      // Get friend IDs
+      const { data: friendships } = await supabase
+        .from("friendships")
+        .select("user_id_a, user_id_b")
+        .or(`user_id_a.eq.${user.id},user_id_b.eq.${user.id}`);
+
+      let friendIds: string[] = [];
+      if (friendships) {
+        friendIds = friendships.map((f) =>
+          f.user_id_a === user.id ? f.user_id_b : f.user_id_a,
+        );
+      }
+
+      if (friendIds.length === 0) {
+        setPosts([]);
+        setLoading(false);
+        return;
+      }
+
+      // Fetch reviews from friends
+      const { data: reviews } = await supabase
+        .from("reviews")
+        .select(
+          `
+          id,
+          user_id,
+          egg_id,
+          rating,
+          body,
+          submitted_at,
+          users:user_id (display_name),
+          eggs:egg_id (label)
+        `,
+        )
+        .in("user_id", friendIds)
+        .order("submitted_at", { ascending: false })
+        .limit(50);
+
+      if (reviews) {
+        // Build posts from reviews
+        const postsData: Post[] = reviews.map((review: any) => ({
+          id: review.id,
+          author: review.users?.display_name || "Unknown",
+          initials: getInitials(
+            review.users?.display_name || "Unknown User",
+          ),
+          avatarColor: getAvatarColor(),
+          location: review.eggs?.label || "Unknown Location",
+          rating: review.rating,
+          image:
+            "https://lh3.googleusercontent.com/aida-public/AB6AXuCk3N6cyEw-tmUCGmJ4A5_XJGJkSP5yi0gE79WfYMf54A1YMJ84esShl1AUn5LHPjjtCGvtqHLH3Ye-7usPPSVlFNeEK89-J4Douj-E29ttNF2AX92Djzf6PfjSOF6gYvOiJVLT2_tEu_mmgY2fLc_x0xwgkFKpfzcTzwmLH9q-zZu-Qvcn8PulHNatm4QCbB3RJBSpSaTjzCebuNlXKodg43WEy40OyzQevkVYPwvf1ioqesAeE1nhoWVIUzQ5gWSwDa0580CJ0A",
+          caption: review.body || "No review text",
+          likes: Math.floor(Math.random() * 100),
+          liked: false,
+        }));
+        setPosts(postsData);
+      }
+    } catch (err) {
+      console.error("Error fetching friends reviews:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLike = (postId: string) => {
     setPosts(
@@ -194,13 +254,23 @@ export default function FeedScreen() {
 
         {/* Feed Posts */}
         <View style={styles.feedContainer}>
-          <FlatList
-            data={posts}
-            renderItem={({ item }) => <PostCard item={item} />}
-            keyExtractor={(item) => item.id}
-            scrollEnabled={false}
-            contentContainerStyle={{ gap: 20 }}
-          />
+          {posts.length > 0 ? (
+            <FlatList
+              data={posts}
+              renderItem={({ item }) => <PostCard item={item} />}
+              keyExtractor={(item) => item.id}
+              scrollEnabled={false}
+              contentContainerStyle={{ gap: 20 }}
+            />
+          ) : (
+            <View style={styles.emptyFeed}>
+              <MaterialIcons name="people-outline" size={48} color="#999" />
+              <Text style={styles.emptyFeedTitle}>No Reviews Yet</Text>
+              <Text style={styles.emptyFeedText}>
+                Add friends to see their reviews in your feed!
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* Spacing for bottom nav */}
@@ -417,5 +487,23 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
     color: "#FFFFFF",
+  },
+  emptyFeed: {
+    paddingVertical: 60,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyFeedTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#383A1A",
+    marginTop: 16,
+  },
+  emptyFeedText: {
+    fontSize: 14,
+    color: "#656743",
+    marginTop: 8,
+    textAlign: "center",
+    maxWidth: 200,
   },
 });

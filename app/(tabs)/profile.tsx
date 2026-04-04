@@ -8,7 +8,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
+  TouchableOpacity,
   View,
+  Alert,
 } from "react-native";
 import { supabase } from "../../lib/supabase";
 
@@ -65,18 +68,132 @@ const getRarityFromTheme = (theme: string): string => {
   return rarityMap[theme] || "common";
 };
 
+const FRIEND_AVATAR_COLORS = ["#89F0CB", "#FEB2B9", "#B8DFFD", "#FFF8E1", "#FFB3BA"];
+
+const getRandomColor = (): string => {
+  return FRIEND_AVATAR_COLORS[Math.floor(Math.random() * FRIEND_AVATAR_COLORS.length)];
+};
+
+interface Friend {
+  id: string;
+  username: string;
+  display_name: string;
+}
+
 export default function ProfileScreen() {
   const [geese, setGeese] = useState<GooseCard[]>([]);
   const [userData, setUserData] = useState<any>(null);
   const [eggUnlockCount, setEggUnlockCount] = useState(0);
   const [friendCount, setFriendCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'geese' | 'friends'>('geese');
+  const [friends, setFriends] = useState<Friend[]>([]);
+  const [friendsLoading, setFriendsLoading] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       fetchProfileData();
     }, []),
   );
+
+  const searchUsers = async (query: string) => {
+    if (query.length === 0) {
+      setSearchResults([]);
+      return;
+    }
+
+    setSearching(true);
+    try {
+      const { data, error } = await supabase
+        .from("users")
+        .select("id, username, display_name")
+        .ilike("username", `%${query}%`)
+        .limit(10);
+
+      if (!error && data) {
+        setSearchResults(data.filter((user: any) => user.id !== currentUserId));
+      }
+    } catch (err) {
+      console.error("Search error:", err);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const sendFriendRequest = async (recipientId: string) => {
+    try {
+      if (!currentUserId) return;
+
+      const user_id_a = currentUserId < recipientId ? currentUserId : recipientId;
+      const user_id_b = currentUserId < recipientId ? recipientId : currentUserId;
+
+      const { error } = await supabase.from("friendships").insert({
+        user_id_a,
+        user_id_b,
+        created_by: currentUserId,
+      });
+
+      if (error && error.code !== "23505") {
+        // 23505 is unique constraint error
+        Alert.alert("Error", "Failed to send friend request");
+      } else {
+        Alert.alert("Success", "Friend request sent!");
+        setSearchQuery("");
+        setSearchResults([]);
+      }
+    } catch (err) {
+      console.error("Friend request error:", err);
+      Alert.alert("Error", "Failed to send friend request");
+    }
+  };
+
+  const fetchFriendsList = async (userId: string) => {
+    try {
+      setFriendsLoading(true);
+
+      // Get all friendships for current user
+      const { data: friendships } = await supabase
+        .from("friendships")
+        .select("user_id_a, user_id_b")
+        .or(`user_id_a.eq.${userId},user_id_b.eq.${userId}`);
+
+      if (!friendships) {
+        setFriends([]);
+        setFriendsLoading(false);
+        return;
+      }
+
+      // Extract friend IDs
+      const friendIds = friendships.map((f) =>
+        f.user_id_a === userId ? f.user_id_b : f.user_id_a
+      );
+
+      if (friendIds.length === 0) {
+        setFriends([]);
+        setFriendsLoading(false);
+        return;
+      }
+
+      // Fetch friend user data
+      const { data: friendsData } = await supabase
+        .from("users")
+        .select("id, username, display_name")
+        .in("id", friendIds)
+        .order("display_name", { ascending: true });
+
+      if (friendsData) {
+        setFriends(friendsData);
+      }
+    } catch (err) {
+      console.error("Error fetching friends list:", err);
+    } finally {
+      setFriendsLoading(false);
+    }
+  };
 
   const fetchProfileData = async () => {
     try {
@@ -89,6 +206,11 @@ export default function ProfileScreen() {
         setLoading(false);
         return;
       }
+
+      setCurrentUserId(user.id);
+
+      // Fetch friends list
+      await fetchFriendsList(user.id);
 
       // Fetch user data
       const { data: userData } = await supabase
@@ -234,7 +356,99 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        {/* Tab Switcher */}
+        <View style={styles.tabContainer}>
+          <TouchableOpacity
+            style={[styles.tabButton, activeTab === 'geese' && styles.tabButtonActive]}
+            onPress={() => setActiveTab('geese')}
+          >
+            <MaterialIcons
+              name="pets"
+              size={20}
+              color={activeTab === 'geese' ? '#007257' : '#999'}
+              style={{ marginRight: 8 }}
+            />
+            <Text style={[styles.tabText, activeTab === 'geese' && styles.tabTextActive]}>
+              Geese
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.tabButton, activeTab === 'friends' && styles.tabButtonActive]}
+            onPress={() => setActiveTab('friends')}
+          >
+            <MaterialIcons
+              name="group"
+              size={20}
+              color={activeTab === 'friends' ? '#007257' : '#999'}
+              style={{ marginRight: 8 }}
+            />
+            <Text style={[styles.tabText, activeTab === 'friends' && styles.tabTextActive]}>
+              Friends ({friendCount})
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Friend Search Section */}
+        {activeTab === 'geese' && (
+        <View style={styles.friendSearchSection}>
+          <Text style={styles.friendSearchTitle}>Find Friends</Text>
+          <View style={styles.searchContainer}>
+            <MaterialIcons
+              name="search"
+              size={20}
+              color="#656743"
+              style={styles.searchIcon}
+            />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search by username..."
+              value={searchQuery}
+              onChangeText={(text) => {
+                setSearchQuery(text);
+                searchUsers(text);
+              }}
+              placeholderTextColor="#999"
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity onPress={() => setSearchQuery("")}>
+                <MaterialIcons name="close" size={20} color="#656743" />
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* Search Results */}
+          {searchResults.length > 0 && (
+            <View style={styles.searchResultsContainer}>
+              {searchResults.map((user: any) => (
+                <View key={user.id} style={styles.searchResultItem}>
+                  <View style={styles.resultUserInfo}>
+                    <Text style={styles.resultUsername}>{user.username}</Text>
+                    <Text style={styles.resultDisplayName}>
+                      {user.display_name}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.addButton}
+                    onPress={() => sendFriendRequest(user.id)}
+                  >
+                    <MaterialIcons name="person-add" size={18} color="#fff" />
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {searchQuery.length > 0 && searchResults.length === 0 && !searching && (
+            <View style={styles.noResults}>
+              <Text style={styles.noResultsText}>No users found</Text>
+            </View>
+          )}
+        </View>
+        )}
+
         {/* Goose Gallery Section */}
+        {activeTab === 'geese' && (
         <View style={styles.gallerySection}>
           <View style={styles.galleryHeader}>
             <Text style={styles.galleryTitle}>Goose Gallery</Text>
@@ -263,6 +477,53 @@ export default function ProfileScreen() {
             </View>
           )}
         </View>
+        )}
+
+        {/* Friends List Section */}
+        {activeTab === 'friends' && (
+        <View style={styles.friendsListSection}>
+          {friendsLoading ? (
+            <View style={styles.loadingContainer}>
+              <Text style={styles.loadingText}>Loading friends...</Text>
+            </View>
+          ) : friends.length > 0 ? (
+            <FlatList
+              data={friends}
+              renderItem={({ item }) => (
+                <View style={styles.friendItemContainer}>
+                  <View style={styles.friendAvatarContainer}>
+                    <View style={[styles.friendAvatar, { backgroundColor: getRandomColor() }]}>
+                      <Text style={styles.friendAvatarText}>
+                        {item.display_name
+                          .split(' ')
+                          .map((n) => n[0])
+                          .join('')
+                          .toUpperCase()}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.friendInfoContainer}>
+                    <Text style={styles.friendDisplayName}>{item.display_name}</Text>
+                    <Text style={styles.friendUsername}>@{item.username}</Text>
+                  </View>
+                  <MaterialIcons name="chevron-right" size={24} color="#ddd" />
+                </View>
+              )}
+              keyExtractor={(item) => item.id}
+              scrollEnabled={false}
+              contentContainerStyle={{ gap: 0 }}
+            />
+          ) : (
+            <View style={styles.emptyFriendsContainer}>
+              <MaterialIcons name="people-outline" size={48} color="#ccc" />
+              <Text style={styles.emptyFriendsText}>No friends yet</Text>
+              <Text style={styles.emptyFriendsSubtext}>
+                Search and add friends to see them here
+              </Text>
+            </View>
+          )}
+        </View>
+        )}
 
         {/* Spacing for bottom nav */}
         <View style={{ height: 100 }} />
@@ -479,5 +740,180 @@ const styles = StyleSheet.create({
     color: "#656743",
     textAlign: "center",
     fontWeight: "500",
+  },
+  friendSearchSection: {
+    paddingHorizontal: 16,
+    marginTop: 28,
+    marginBottom: 20,
+  },
+  friendSearchTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#383A1A",
+    marginBottom: 12,
+  },
+  searchContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: "#ddd",
+    height: 44,
+  },
+  searchIcon: {
+    marginRight: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 16,
+    color: "#333",
+  },
+  searchResultsContainer: {
+    marginTop: 12,
+    backgroundColor: "#fff",
+    borderRadius: 10,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#ddd",
+  },
+  searchResultItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#efefef",
+  },
+  resultUserInfo: {
+    flex: 1,
+  },
+  resultUsername: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#383A1A",
+  },
+  resultDisplayName: {
+    fontSize: 12,
+    color: "#656743",
+    marginTop: 2,
+  },
+  addButton: {
+    backgroundColor: "#007257",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  noResults: {
+    paddingVertical: 16,
+    alignItems: "center",
+  },
+  noResultsText: {
+    fontSize: 14,
+    color: "#999",
+  },
+  tabContainer: {
+    flexDirection: "row",
+    marginTop: 20,
+    marginHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#efefef",
+    gap: 0,
+  },
+  tabButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 12,
+    borderBottomWidth: 3,
+    borderBottomColor: "transparent",
+  },
+  tabButtonActive: {
+    borderBottomColor: "#007257",
+  },
+  tabText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#999",
+  },
+  tabTextActive: {
+    color: "#007257",
+  },
+  friendsListSection: {
+    paddingHorizontal: 0,
+    marginTop: 16,
+  },
+  friendItemContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f0f0f0",
+  },
+  friendAvatarContainer: {
+    marginRight: 12,
+  },
+  friendAvatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  friendAvatarText: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#fff",
+  },
+  friendInfoContainer: {
+    flex: 1,
+    justifyContent: "center",
+  },
+  friendDisplayName: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#383A1A",
+    marginBottom: 2,
+  },
+  friendUsername: {
+    fontSize: 13,
+    color: "#999",
+  },
+  loadingContainer: {
+    paddingVertical: 40,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  loadingText: {
+    fontSize: 14,
+    color: "#999",
+  },
+  emptyFriendsContainer: {
+    paddingVertical: 60,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyFriendsText: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#383A1A",
+    marginTop: 12,
+  },
+  emptyFriendsSubtext: {
+    fontSize: 14,
+    color: "#999",
+    marginTop: 6,
+    textAlign: "center",
   },
 });
