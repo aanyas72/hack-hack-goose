@@ -262,15 +262,17 @@ export default function UserProfileScreen() {
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header with Back Button if from friends */}
-        {from === "friends" && (
+        {/* Header with Back Button if from friends or feed */}
+        {(from === "friends" || from === "feed") && (
           <View style={styles.header}>
             <TouchableOpacity
               style={styles.backButton}
               onPress={() => router.back()}
             >
               <MaterialIcons name="arrow-back" size={24} color="#007257" />
-              <Text style={styles.backButtonText}>Back to Profile</Text>
+              <Text style={styles.backButtonText}>
+                {from === "feed" ? "Back to Feed" : "Back to Profile"}
+              </Text>
             </TouchableOpacity>
           </View>
         )}
