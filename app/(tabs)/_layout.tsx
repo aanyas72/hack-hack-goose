@@ -43,7 +43,7 @@ export default function TabLayout() {
         options={{
           title: "Feed",
           tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="cross.fill" color={color} />
+            <IconSymbol size={28} name="megaphone.fill" color={color} />
           ),
         }}
       />

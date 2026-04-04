@@ -2,6 +2,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import React, { useCallback, useState } from "react";
 import {
+  Alert,
   FlatList,
   Image,
   SafeAreaView,
@@ -11,7 +12,6 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  Alert,
 } from "react-native";
 import { supabase } from "../../lib/supabase";
 
@@ -68,10 +68,18 @@ const getRarityFromTheme = (theme: string): string => {
   return rarityMap[theme] || "common";
 };
 
-const FRIEND_AVATAR_COLORS = ["#89F0CB", "#FEB2B9", "#B8DFFD", "#FFF8E1", "#FFB3BA"];
+const FRIEND_AVATAR_COLORS = [
+  "#89F0CB",
+  "#FEB2B9",
+  "#B8DFFD",
+  "#FFF8E1",
+  "#FFB3BA",
+];
 
 const getRandomColor = (): string => {
-  return FRIEND_AVATAR_COLORS[Math.floor(Math.random() * FRIEND_AVATAR_COLORS.length)];
+  return FRIEND_AVATAR_COLORS[
+    Math.floor(Math.random() * FRIEND_AVATAR_COLORS.length)
+  ];
 };
 
 interface Friend {
@@ -90,7 +98,7 @@ export default function ProfileScreen() {
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'geese' | 'friends'>('geese');
+  const [activeTab, setActiveTab] = useState<"geese" | "friends">("geese");
   const [friends, setFriends] = useState<Friend[]>([]);
   const [friendsLoading, setFriendsLoading] = useState(false);
 
@@ -128,8 +136,10 @@ export default function ProfileScreen() {
     try {
       if (!currentUserId) return;
 
-      const user_id_a = currentUserId < recipientId ? currentUserId : recipientId;
-      const user_id_b = currentUserId < recipientId ? recipientId : currentUserId;
+      const user_id_a =
+        currentUserId < recipientId ? currentUserId : recipientId;
+      const user_id_b =
+        currentUserId < recipientId ? recipientId : currentUserId;
 
       const { error } = await supabase.from("friendships").insert({
         user_id_a,
@@ -169,7 +179,7 @@ export default function ProfileScreen() {
 
       // Extract friend IDs
       const friendIds = friendships.map((f) =>
-        f.user_id_a === userId ? f.user_id_b : f.user_id_a
+        f.user_id_a === userId ? f.user_id_b : f.user_id_a,
       );
 
       if (friendIds.length === 0) {
@@ -317,10 +327,9 @@ export default function ProfileScreen() {
               style={styles.avatarImage}
             />
           </View>
-          <Text style={styles.headerTitle}>Wild Goose Chase</Text>
           <View style={styles.eggCounter}>
             <MaterialIcons name="egg" size={16} color="#008B5E" />
-            <Text style={styles.eggCountText}>{eggUnlockCount} Geese</Text>
+            <Text style={styles.eggCountText}>{eggUnlockCount} Eggs</Text>
           </View>
         </View>
 
@@ -359,170 +368,201 @@ export default function ProfileScreen() {
         {/* Tab Switcher */}
         <View style={styles.tabContainer}>
           <TouchableOpacity
-            style={[styles.tabButton, activeTab === 'geese' && styles.tabButtonActive]}
-            onPress={() => setActiveTab('geese')}
+            style={[
+              styles.tabButton,
+              activeTab === "geese" && styles.tabButtonActive,
+            ]}
+            onPress={() => setActiveTab("geese")}
           >
             <MaterialIcons
               name="pets"
               size={20}
-              color={activeTab === 'geese' ? '#007257' : '#999'}
+              color={activeTab === "geese" ? "#007257" : "#999"}
               style={{ marginRight: 8 }}
             />
-            <Text style={[styles.tabText, activeTab === 'geese' && styles.tabTextActive]}>
+            <Text
+              style={[
+                styles.tabText,
+                activeTab === "geese" && styles.tabTextActive,
+              ]}
+            >
               Geese
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.tabButton, activeTab === 'friends' && styles.tabButtonActive]}
-            onPress={() => setActiveTab('friends')}
+            style={[
+              styles.tabButton,
+              activeTab === "friends" && styles.tabButtonActive,
+            ]}
+            onPress={() => setActiveTab("friends")}
           >
             <MaterialIcons
               name="group"
               size={20}
-              color={activeTab === 'friends' ? '#007257' : '#999'}
+              color={activeTab === "friends" ? "#007257" : "#999"}
               style={{ marginRight: 8 }}
             />
-            <Text style={[styles.tabText, activeTab === 'friends' && styles.tabTextActive]}>
+            <Text
+              style={[
+                styles.tabText,
+                activeTab === "friends" && styles.tabTextActive,
+              ]}
+            >
               Friends ({friendCount})
             </Text>
           </TouchableOpacity>
         </View>
 
         {/* Friend Search Section */}
-        {activeTab === 'geese' && (
-        <View style={styles.friendSearchSection}>
-          <Text style={styles.friendSearchTitle}>Find Friends</Text>
-          <View style={styles.searchContainer}>
-            <MaterialIcons
-              name="search"
-              size={20}
-              color="#656743"
-              style={styles.searchIcon}
-            />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search by username..."
-              value={searchQuery}
-              onChangeText={(text) => {
-                setSearchQuery(text);
-                searchUsers(text);
-              }}
-              placeholderTextColor="#999"
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={() => setSearchQuery("")}>
-                <MaterialIcons name="close" size={20} color="#656743" />
-              </TouchableOpacity>
-            )}
-          </View>
+        {activeTab === "geese" && (
+          <View style={styles.friendSearchSection}>
+            <Text style={styles.friendSearchTitle}>Find Friends</Text>
+            <View style={styles.searchContainer}>
+              <MaterialIcons
+                name="search"
+                size={20}
+                color="#656743"
+                style={styles.searchIcon}
+              />
+              <TextInput
+                style={styles.searchInput}
+                placeholder="Search by username..."
+                value={searchQuery}
+                onChangeText={(text) => {
+                  setSearchQuery(text);
+                  searchUsers(text);
+                }}
+                placeholderTextColor="#999"
+              />
+              {searchQuery.length > 0 && (
+                <TouchableOpacity onPress={() => setSearchQuery("")}>
+                  <MaterialIcons name="close" size={20} color="#656743" />
+                </TouchableOpacity>
+              )}
+            </View>
 
-          {/* Search Results */}
-          {searchResults.length > 0 && (
-            <View style={styles.searchResultsContainer}>
-              {searchResults.map((user: any) => (
-                <View key={user.id} style={styles.searchResultItem}>
-                  <View style={styles.resultUserInfo}>
-                    <Text style={styles.resultUsername}>{user.username}</Text>
-                    <Text style={styles.resultDisplayName}>
-                      {user.display_name}
-                    </Text>
+            {/* Search Results */}
+            {searchResults.length > 0 && (
+              <View style={styles.searchResultsContainer}>
+                {searchResults.map((user: any) => (
+                  <View key={user.id} style={styles.searchResultItem}>
+                    <View style={styles.resultUserInfo}>
+                      <Text style={styles.resultUsername}>{user.username}</Text>
+                      <Text style={styles.resultDisplayName}>
+                        {user.display_name}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      style={styles.addButton}
+                      onPress={() => sendFriendRequest(user.id)}
+                    >
+                      <MaterialIcons name="person-add" size={18} color="#fff" />
+                    </TouchableOpacity>
                   </View>
-                  <TouchableOpacity
-                    style={styles.addButton}
-                    onPress={() => sendFriendRequest(user.id)}
-                  >
-                    <MaterialIcons name="person-add" size={18} color="#fff" />
-                  </TouchableOpacity>
-                </View>
-              ))}
-            </View>
-          )}
+                ))}
+              </View>
+            )}
 
-          {searchQuery.length > 0 && searchResults.length === 0 && !searching && (
-            <View style={styles.noResults}>
-              <Text style={styles.noResultsText}>No users found</Text>
-            </View>
-          )}
-        </View>
+            {searchQuery.length > 0 &&
+              searchResults.length === 0 &&
+              !searching && (
+                <View style={styles.noResults}>
+                  <Text style={styles.noResultsText}>No users found</Text>
+                </View>
+              )}
+          </View>
         )}
 
         {/* Goose Gallery Section */}
-        {activeTab === 'geese' && (
-        <View style={styles.gallerySection}>
-          <View style={styles.galleryHeader}>
-            <Text style={styles.galleryTitle}>Goose Gallery</Text>
-            <View style={styles.collectedBadge}>
-              <Text style={styles.collectedText}>
-                {geese.length} / 150 Collected
-              </Text>
+        {activeTab === "geese" && (
+          <View style={styles.gallerySection}>
+            <View style={styles.galleryHeader}>
+              <Text style={styles.galleryTitle}>Goose Gallery</Text>
+              <View style={styles.collectedBadge}>
+                <Text style={styles.collectedText}>
+                  {geese.length} / 150 Collected
+                </Text>
+              </View>
             </View>
-          </View>
 
-          {geese.length > 0 ? (
-            <FlatList
-              data={geese}
-              renderItem={({ item }) => <GooseCard item={item} />}
-              keyExtractor={(item) => item.id}
-              numColumns={2}
-              scrollEnabled={false}
-              columnWrapperStyle={styles.gooseGrid}
-              contentContainerStyle={{ gap: 16 }}
-            />
-          ) : (
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyText}>
-                No geese yet. Go hunt some eggs to unlock your geese!
-              </Text>
-            </View>
-          )}
-        </View>
+            {geese.length > 0 ? (
+              <FlatList
+                data={geese}
+                renderItem={({ item }) => <GooseCard item={item} />}
+                keyExtractor={(item) => item.id}
+                numColumns={2}
+                scrollEnabled={false}
+                columnWrapperStyle={styles.gooseGrid}
+                contentContainerStyle={{ gap: 16 }}
+              />
+            ) : (
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyText}>
+                  No geese yet. Go hunt some eggs to unlock your geese!
+                </Text>
+              </View>
+            )}
+          </View>
         )}
 
         {/* Friends List Section */}
-        {activeTab === 'friends' && (
-        <View style={styles.friendsListSection}>
-          {friendsLoading ? (
-            <View style={styles.loadingContainer}>
-              <Text style={styles.loadingText}>Loading friends...</Text>
-            </View>
-          ) : friends.length > 0 ? (
-            <FlatList
-              data={friends}
-              renderItem={({ item }) => (
-                <View style={styles.friendItemContainer}>
-                  <View style={styles.friendAvatarContainer}>
-                    <View style={[styles.friendAvatar, { backgroundColor: getRandomColor() }]}>
-                      <Text style={styles.friendAvatarText}>
-                        {item.display_name
-                          .split(' ')
-                          .map((n) => n[0])
-                          .join('')
-                          .toUpperCase()}
+        {activeTab === "friends" && (
+          <View style={styles.friendsListSection}>
+            {friendsLoading ? (
+              <View style={styles.loadingContainer}>
+                <Text style={styles.loadingText}>Loading friends...</Text>
+              </View>
+            ) : friends.length > 0 ? (
+              <FlatList
+                data={friends}
+                renderItem={({ item }) => (
+                  <View style={styles.friendItemContainer}>
+                    <View style={styles.friendAvatarContainer}>
+                      <View
+                        style={[
+                          styles.friendAvatar,
+                          { backgroundColor: getRandomColor() },
+                        ]}
+                      >
+                        <Text style={styles.friendAvatarText}>
+                          {item.display_name
+                            .split(" ")
+                            .map((n) => n[0])
+                            .join("")
+                            .toUpperCase()}
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.friendInfoContainer}>
+                      <Text style={styles.friendDisplayName}>
+                        {item.display_name}
+                      </Text>
+                      <Text style={styles.friendUsername}>
+                        @{item.username}
                       </Text>
                     </View>
+                    <MaterialIcons
+                      name="chevron-right"
+                      size={24}
+                      color="#ddd"
+                    />
                   </View>
-                  <View style={styles.friendInfoContainer}>
-                    <Text style={styles.friendDisplayName}>{item.display_name}</Text>
-                    <Text style={styles.friendUsername}>@{item.username}</Text>
-                  </View>
-                  <MaterialIcons name="chevron-right" size={24} color="#ddd" />
-                </View>
-              )}
-              keyExtractor={(item) => item.id}
-              scrollEnabled={false}
-              contentContainerStyle={{ gap: 0 }}
-            />
-          ) : (
-            <View style={styles.emptyFriendsContainer}>
-              <MaterialIcons name="people-outline" size={48} color="#ccc" />
-              <Text style={styles.emptyFriendsText}>No friends yet</Text>
-              <Text style={styles.emptyFriendsSubtext}>
-                Search and add friends to see them here
-              </Text>
-            </View>
-          )}
-        </View>
+                )}
+                keyExtractor={(item) => item.id}
+                scrollEnabled={false}
+                contentContainerStyle={{ gap: 0 }}
+              />
+            ) : (
+              <View style={styles.emptyFriendsContainer}>
+                <MaterialIcons name="people-outline" size={48} color="#ccc" />
+                <Text style={styles.emptyFriendsText}>No friends yet</Text>
+                <Text style={styles.emptyFriendsSubtext}>
+                  Search and add friends to see them here
+                </Text>
+              </View>
+            )}
+          </View>
         )}
 
         {/* Spacing for bottom nav */}

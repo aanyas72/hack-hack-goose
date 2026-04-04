@@ -1,5 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import React from "react";
+import { useFocusEffect } from "@react-navigation/native";
+import React, { useCallback, useState } from "react";
 import {
   FlatList,
   Image,
@@ -10,6 +11,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { supabase } from "../../lib/supabase";
 
 interface ClaimedReward {
   id: string;
@@ -87,7 +89,33 @@ const SHOP_CARDS: ShopCard[] = [
 ];
 
 export default function RewardsScreen() {
-  const eggCount = 128;
+  const [eggUnlockCount, setEggUnlockCount] = useState(0);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchEggCount();
+    }, []),
+  );
+
+  const fetchEggCount = async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) return;
+
+      // Fetch egg unlock count
+      const { count: eggCount } = await supabase
+        .from("egg_unlocks")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id);
+
+      setEggUnlockCount(eggCount || 0);
+    } catch (err) {
+      console.error("Error fetching egg count:", err);
+    }
+  };
 
   const ClaimedRewardCard = ({ item }: { item: ClaimedReward }) => {
     return (
@@ -170,10 +198,9 @@ export default function RewardsScreen() {
               style={styles.avatarImage}
             />
           </View>
-          <Text style={styles.headerTitle}>Wild Goose Chase</Text>
           <View style={styles.eggCounter}>
             <MaterialIcons name="egg" size={16} color="#008B5E" />
-            <Text style={styles.eggCountText}>128 Eggs</Text>
+            <Text style={styles.eggCountText}>{eggUnlockCount} Eggs</Text>
           </View>
         </View>
 

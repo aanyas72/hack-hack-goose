@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -101,7 +102,10 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.headerContainer}>
-            <Text style={styles.logo}>🪿</Text>
+            <Image
+              source={require("@/assets/images/logo.png")}
+              style={styles.logo}
+            />
             <Text style={styles.header}>Wild Goose</Text>
             <Text style={styles.subHeader}>
               Find the flock. Unlock the city.
@@ -195,7 +199,7 @@ export default function LoginScreen() {
             {loading ? (
               <ActivityIndicator
                 size="large"
-                color="#FF9800"
+                color="#007257"
                 style={styles.spinner}
               />
             ) : (
@@ -243,7 +247,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F3F4F6", // Lighter, modern gray background
+    backgroundColor: "#FFFBFF", // Material Design 3 cream background
   },
   scrollContainer: {
     flexGrow: 1,
@@ -255,18 +259,19 @@ const styles = StyleSheet.create({
     marginBottom: 40,
   },
   logo: {
-    fontSize: 64,
+    width: 80,
+    height: 80,
     marginBottom: 10,
   },
   header: {
     fontSize: 36,
     fontWeight: "900",
-    color: "#111827",
+    color: "#383A1A",
     letterSpacing: -1,
   },
   subHeader: {
     fontSize: 16,
-    color: "#6B7280",
+    color: "#656743",
     marginTop: 8,
   },
   card: {
@@ -282,7 +287,7 @@ const styles = StyleSheet.create({
   tabBar: {
     flexDirection: "row",
     marginBottom: 20,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: "rgba(0, 114, 87, 0.08)",
     borderRadius: 14,
     overflow: "hidden",
   },
@@ -293,32 +298,32 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   tabButtonActive: {
-    backgroundColor: "#FF9800",
+    backgroundColor: "#007257",
   },
   tabText: {
-    color: "#4B5563",
+    color: "#426982",
     fontWeight: "700",
   },
   tabTextActive: {
     color: "white",
   },
   input: {
-    backgroundColor: "#F9FAFB",
+    backgroundColor: "#FFFBFF",
     paddingHorizontal: 16,
     paddingVertical: 16,
     borderRadius: 12,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: "rgba(0, 114, 87, 0.2)",
     fontSize: 16,
-    color: "#111827",
+    color: "#383A1A",
   },
   buttonContainer: {
     gap: 12,
     marginTop: 8,
   },
   primaryButton: {
-    backgroundColor: "#FF9800", // Changed to a nice Goose Beak Orange!
+    backgroundColor: "#007257", // Material Design 3 Primary Green
     padding: 16,
     borderRadius: 12,
     alignItems: "center",
@@ -352,23 +357,23 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: "#E5E7EB",
+    backgroundColor: "rgba(0, 114, 87, 0.15)",
   },
   dividerText: {
-    color: "#9CA3AF",
+    color: "#656743",
     paddingHorizontal: 12,
     fontWeight: "600",
     fontSize: 12,
   },
   googleButton: {
     flexDirection: "row",
-    backgroundColor: "#FFF",
+    backgroundColor: "#FFFBFF",
     padding: 16,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: "rgba(0, 114, 87, 0.2)",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
@@ -382,7 +387,7 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   googleButtonText: {
-    color: "#374151",
+    color: "#426982",
     fontWeight: "600",
     fontSize: 16,
   },
