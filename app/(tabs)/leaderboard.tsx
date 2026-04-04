@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { supabase } from "../../lib/supabase";
 import { MaterialIcons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import {
@@ -52,32 +52,32 @@ interface LeaderboardItem {
   rank: number | null;
   username: string;
   eggs: number;
-  pet: string;
-  petColor: string;
+//  pet: string;
+ // petColor: string;
   medal?: string;
   isCurrentUser?: boolean;
 }
 
-const PET_NAMES = [
-  "Runner Duck",
-  "Scout Duck",
-  "Quacker",
-  "Flash Goose",
-  "Speed Duck",
-  "Speedy",
-  "Quick Duck",
-];
+// const PET_NAMES = [
+//   "Runner Duck",
+//   "Scout Duck",
+//   "Quacker",
+//   "Flash Goose",
+//   "Speed Duck",
+//   "Speedy",
+//   "Quick Duck",
+// ];
 const PET_COLORS = ["#007257", "#426982", "#8f535a", "#F59E0B"];
 
 // Generate consistent pet and color for a user based on their ID
-const generatePetForUser = (userId: string) => {
-  const hash = userId
-    .split("")
-    .reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  const petName = PET_NAMES[hash % PET_NAMES.length];
-  const petColor = PET_COLORS[hash % PET_COLORS.length];
-  return { pet: petName, petColor };
-};
+// const generatePetForUser = (userId: string) => {
+//   const hash = userId
+//     .split("")
+//     .reduce((acc, char) => acc + char.charCodeAt(0), 0);
+//  // const petName = PET_NAMES[hash % PET_NAMES.length];
+//   const petColor = PET_COLORS[hash % PET_COLORS.length];
+//   return { pet: petName, petColor };
+// };
 
 export default function LeaderboardScreen() {
   const [activeTab, setActiveTab] = useState<"friends" | "city">("friends");
@@ -102,47 +102,39 @@ export default function LeaderboardScreen() {
         return;
       }
 
-      // Fetch global (city-level) leaderboard
-      const { data: globalLeaderboard, error: globalError } = await supabase
-        .from("leaderboard")
-        .select("id, user_id, rank, total_points")
-        .order("rank", { ascending: true })
+      // 1. Fetch top 7 users directly from the 'users' table
+      const { data: topUsers, error: usersError } = await supabase
+        .from("users")
+        .select("id, username, total_points")
+        .order("total_points", { ascending: false })
         .limit(7);
 
-      if (globalError) throw globalError;
+      if (usersError) throw usersError;
 
-      // Fetch user details for each leaderboard entry
+      // 2. Process them and automatically assign ranks based on list order
       let processedLeaderboard: LeaderboardItem[] = [];
-      if (globalLeaderboard) {
-        const userIds = globalLeaderboard.map((entry) => entry.user_id);
-        const { data: users, error: usersError } = await supabase
-          .from("users")
-          .select("id, username")
-          .in("id", userIds);
-
-        if (usersError) throw usersError;
-
-        processedLeaderboard = globalLeaderboard.map((entry) => {
-          const userData = users?.find((u) => u.id === entry.user_id);
-          const { pet, petColor } = generatePetForUser(entry.user_id);
+      if (topUsers) {
+        processedLeaderboard = topUsers.map((userData, index) => {
+          const rank = index + 1; // 0th item is 1st place
+        //  const { pet, petColor } = generatePetForUser(userData.id);
           const medal =
-            entry.rank === 1
+            rank === 1
               ? "gold"
-              : entry.rank === 2
-                ? "silver"
-                : entry.rank === 3
-                  ? "bronze"
-                  : undefined;
+              : rank === 2
+              ? "silver"
+              : rank === 3
+              ? "bronze"
+              : undefined;
 
           return {
-            id: entry.id || entry.user_id,
-            rank: entry.rank,
-            username: userData?.username || "Unknown User",
-            eggs: entry.total_points || 0,
-            pet,
-            petColor,
+            id: userData.id,
+            rank: rank,
+            username: userData.username || "Unknown User",
+            eggs: userData.total_points || 0,
+   //         pet,
+   //         petColor,
             medal,
-            isCurrentUser: entry.user_id === user.id,
+            isCurrentUser: userData.id === user.id,
           };
         });
       }
@@ -166,8 +158,7 @@ export default function LeaderboardScreen() {
 
       setEggUnlockCount(eggCount || 0);
 
-      // For now, use global leaderboard for both friends and city tabs
-      // TODO: Implement friends-only leaderboard based on friendships table
+      // For now, use global leaderboard for both tabs
       setFriendsData(processedLeaderboard);
       setCityData(processedLeaderboard);
 
@@ -321,12 +312,6 @@ export default function LeaderboardScreen() {
             >
               {item.username}
             </Text>
-            <View style={styles.petBadge}>
-              <MaterialIcons name="pets" size={12} color={item.petColor} />
-              <Text style={[styles.petText, { color: item.petColor }]}>
-                {item.pet}
-              </Text>
-            </View>
           </View>
           {item.isCurrentUser ? (
             <View style={styles.currentUserScore}>
@@ -347,7 +332,6 @@ export default function LeaderboardScreen() {
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerAvatar}>
             <Image
@@ -368,7 +352,6 @@ export default function LeaderboardScreen() {
           </View>
         ) : (
           <>
-            {/* Title & Toggle Buttons */}
             <View style={styles.titleSection}>
               <Text style={styles.pageTitle}>Top Chasers</Text>
               <View style={styles.toggleContainer}>
@@ -407,7 +390,6 @@ export default function LeaderboardScreen() {
               </View>
             </View>
 
-            {/* Podium */}
             {leaderboardData.length >= 3 && (
               <View style={styles.podiumSection}>
                 <View style={styles.podiumContainer}>
@@ -418,7 +400,6 @@ export default function LeaderboardScreen() {
               </View>
             )}
 
-            {/* Leaderboard List */}
             {leaderboardData.length > 0 && (
               <View style={styles.listSection}>
                 <FlatList
@@ -440,7 +421,6 @@ export default function LeaderboardScreen() {
               </View>
             )}
 
-            {/* Reward Progress Card */}
             <View style={styles.rewardCard}>
               <View style={styles.rewardHeader}>
                 <View>
@@ -466,7 +446,6 @@ export default function LeaderboardScreen() {
               </View>
             </View>
 
-            {/* Spacing for bottom nav */}
             <View style={{ height: 120 }} />
           </>
         )}
@@ -493,7 +472,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "rgba(0, 0, 0, 0.05)",
   },
-
   headerTitle: {
     fontSize: 20,
     fontWeight: "800",
