@@ -122,7 +122,7 @@ export default function ProfileScreen() {
         Animated.sequence([
           Animated.timing(duckPosition, {
             toValue: -600,
-            duration: 8000,
+            duration: 16000,
             useNativeDriver: true,
           }),
           Animated.timing(duckPosition, {
@@ -633,7 +633,6 @@ const styles = StyleSheet.create({
     zIndex: 100,
   },
   heroPond: {
-    marginTop: 56,
     height: 320,
     backgroundColor: "#87CEEB",
     overflow: "hidden",

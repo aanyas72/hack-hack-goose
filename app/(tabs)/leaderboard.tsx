@@ -1,10 +1,9 @@
+import { HeaderNav } from "@/components/header-nav";
 import { MaterialIcons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Image,
-  Modal,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -48,6 +47,29 @@ const getAvatarColor = (username: string) => {
   return AVATAR_COLORS[hash % AVATAR_COLORS.length];
 };
 
+const MAJOR_US_CITIES = [
+  "New York City",
+  "Los Angeles",
+  "Chicago",
+  "Houston",
+  "Phoenix",
+  "Philadelphia",
+  "San Antonio",
+  "San Diego",
+  "Dallas",
+  "San Jose",
+  "Austin",
+  "Jacksonville",
+  "Seattle",
+  "Denver",
+  "Boston",
+  "Portland",
+  "Miami",
+  "Atlanta",
+  "Las Vegas",
+  "Minneapolis",
+];
+
 interface LeaderboardItem {
   id: string;
   rank: number | null;
@@ -59,9 +81,8 @@ interface LeaderboardItem {
 
 export default function LeaderboardScreen() {
   const [activeTab, setActiveTab] = useState<"friends" | "city">("friends");
-  const [selectedCity, setSelectedCity] = useState<string | null>(null);
-  const [availableCities, setAvailableCities] = useState<string[]>([]);
-  const [cityFilterModalVisible, setCityFilterModalVisible] = useState(false);
+  const [selectedCity, setSelectedCity] = useState<string | null>("New York");
+  const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const [friendsData, setFriendsData] = useState<LeaderboardItem[]>([]);
   const [cityData, setCityData] = useState<LeaderboardItem[]>([]);
@@ -74,34 +95,6 @@ export default function LeaderboardScreen() {
   useEffect(() => {
     fetchLeaderboardData();
   }, [activeTab, selectedCity]);
-
-  // Fetch unique cities from database
-  useEffect(() => {
-    const fetchCities = async () => {
-      try {
-        const { data, error } = await supabase
-          .from("users")
-          .select("city")
-          .not("city", "is", null);
-
-        if (error) throw error;
-
-        const uniqueCities = Array.from(
-          new Set(data?.map((item) => item.city).filter(Boolean) || []),
-        ).sort() as string[];
-        setAvailableCities(uniqueCities);
-
-        // Set first city as default if available
-        if (uniqueCities.length > 0 && !selectedCity) {
-          setSelectedCity(uniqueCities[0]);
-        }
-      } catch (err) {
-        console.error("Error fetching cities:", err);
-      }
-    };
-
-    fetchCities();
-  }, []);
 
   // Fetch Egg Count separately
   useEffect(() => {
@@ -159,7 +152,6 @@ export default function LeaderboardScreen() {
           .in("id", Array.from(friendIds))
           .order("total_points", { ascending: false })
           .limit(7);
-
       } else {
         // City Tab Logic
         query = supabase
@@ -383,24 +375,11 @@ export default function LeaderboardScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <HeaderNav eggCount={eggUnlockCount} />
       <ScrollView
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={styles.headerAvatar}>
-            <Image
-              source={require("@/assets/images/logo.png")}
-              style={styles.avatarImage}
-            />
-          </View>
-          <View style={styles.eggCounter}>
-            <MaterialIcons name="egg" size={16} color="#008B5E" />
-            <Text style={styles.eggCountText}>{eggUnlockCount} Eggs</Text>
-          </View>
-        </View>
-
         {/* Title & Tabs */}
         <View style={styles.titleSection}>
           <Text style={styles.pageTitle}>Top Chasers</Text>
@@ -440,21 +419,54 @@ export default function LeaderboardScreen() {
             </Pressable>
           </View>
 
-          {/* Dynamic City Filter Button */}
+          {/* Dynamic City Filter Dropdown */}
           {activeTab === "city" && (
             <View style={styles.filterRow}>
               <Pressable
                 style={styles.filterButton}
-                onPress={() => setCityFilterModalVisible(true)}
+                onPress={() => setDropdownOpen(!dropdownOpen)}
               >
                 <MaterialIcons name="filter-list" size={18} color="#007257" />
-                <Text style={styles.filterButtonText}>{selectedCity || "Select City"}</Text>
+                <Text style={styles.filterButtonText}>
+                  {selectedCity || "Select City"}
+                </Text>
                 <MaterialIcons
-                  name="keyboard-arrow-down"
+                  name={
+                    dropdownOpen ? "keyboard-arrow-up" : "keyboard-arrow-down"
+                  }
                   size={18}
                   color="#007257"
                 />
               </Pressable>
+
+              {/* Dropdown Menu */}
+              {dropdownOpen && (
+                <ScrollView style={styles.dropdownMenu} scrollEnabled={true}>
+                  {MAJOR_US_CITIES.map((city) => (
+                    <Pressable
+                      key={city}
+                      style={[
+                        styles.dropdownItem,
+                        selectedCity === city && styles.dropdownItemSelected,
+                      ]}
+                      onPress={() => {
+                        setSelectedCity(city);
+                        setDropdownOpen(false);
+                      }}
+                    >
+                      <Text
+                        style={[
+                          styles.dropdownItemText,
+                          selectedCity === city &&
+                            styles.dropdownItemTextSelected,
+                        ]}
+                      >
+                        {city}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              )}
             </View>
           )}
         </View>
@@ -471,13 +483,25 @@ export default function LeaderboardScreen() {
               <View style={styles.podiumSection}>
                 <View style={styles.podiumContainer}>
                   {/* If 2nd place exists, show them. Otherwise, show an empty invisible column so 1st place stays centered */}
-                  {leaderboardData[1] ? <PodiumCard item={leaderboardData[1]} size="medium" /> : <View style={{ flex: 1 }} />}
-                  
+                  {leaderboardData[1] ? (
+                    <PodiumCard item={leaderboardData[1]} size="medium" />
+                  ) : (
+                    <View style={{ flex: 1 }} />
+                  )}
+
                   {/* 1st place will always exist if length > 0 */}
-                  {leaderboardData[0] ? <PodiumCard item={leaderboardData[0]} size="large" /> : <View style={{ flex: 1 }} />}
-                  
+                  {leaderboardData[0] ? (
+                    <PodiumCard item={leaderboardData[0]} size="large" />
+                  ) : (
+                    <View style={{ flex: 1 }} />
+                  )}
+
                   {/* If 3rd place exists, show them. Otherwise, show an empty invisible column */}
-                  {leaderboardData[2] ? <PodiumCard item={leaderboardData[2]} size="small" /> : <View style={{ flex: 1 }} />}
+                  {leaderboardData[2] ? (
+                    <PodiumCard item={leaderboardData[2]} size="small" />
+                  ) : (
+                    <View style={{ flex: 1 }} />
+                  )}
                 </View>
               </View>
             )}
@@ -538,59 +562,6 @@ export default function LeaderboardScreen() {
           </>
         )}
       </ScrollView>
-
-      {/* City Filter Bottom Sheet Modal */}
-      <Modal
-        animationType="slide"
-        transparent={true}
-        visible={cityFilterModalVisible}
-        onRequestClose={() => setCityFilterModalVisible(false)}
-      >
-        <Pressable
-          style={styles.modalOverlay}
-          onPress={() => setCityFilterModalVisible(false)}
-        >
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select City</Text>
-              <Pressable
-                onPress={() => setCityFilterModalVisible(false)}
-                style={styles.closeButton}
-              >
-                <MaterialIcons name="close" size={24} color="#1A1A1A" />
-              </Pressable>
-            </View>
-
-            <ScrollView style={styles.cityList}>
-              {availableCities.map((city) => (
-                <Pressable
-                  key={city}
-                  style={[
-                    styles.cityOption,
-                    selectedCity === city && styles.cityOptionSelected,
-                  ]}
-                  onPress={() => {
-                    setSelectedCity(city);
-                    setCityFilterModalVisible(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.cityOptionText,
-                      selectedCity === city && styles.cityOptionTextSelected,
-                    ]}
-                  >
-                    {city}
-                  </Text>
-                  {selectedCity === city && (
-                    <MaterialIcons name="check" size={20} color="#007257" />
-                  )}
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        </Pressable>
-      </Modal>
     </SafeAreaView>
   );
 }
@@ -653,7 +624,12 @@ const styles = StyleSheet.create({
   toggleButtonText: { fontSize: 14, fontWeight: "600", color: "#9B9B7D" },
   toggleButtonTextActive: { color: "#FFFFFF" },
 
-  filterRow: { flexDirection: "row", marginTop: 4 },
+  filterRow: {
+    flexDirection: "column",
+    marginTop: 4,
+    position: "relative",
+    zIndex: 1000,
+  },
   filterButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -836,50 +812,36 @@ const styles = StyleSheet.create({
   },
   emptyText: { fontSize: 16, fontWeight: "600", color: "#9B9B7D" },
 
-  // Modal Styles
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "flex-end",
-  },
-  modalContent: {
-    backgroundColor: "#FCFCCB",
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    padding: 28,
-    paddingBottom: 40,
-    maxHeight: "70%",
-  },
-  modalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 24,
-  },
-  modalTitle: { fontSize: 22, fontWeight: "800", color: "#383A1A" },
-  closeButton: {
-    padding: 8,
-    backgroundColor: "rgba(0, 0, 0, 0.08)",
-    borderRadius: 20,
-  },
-  cityList: { flexGrow: 0 },
-  cityOption: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    marginBottom: 8,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: "rgba(0,0,0,0.08)",
+  // Dropdown Styles
+  dropdownMenu: {
+    marginTop: 8,
+    maxHeight: 280,
     backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E5E5E5",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
   },
-  cityOptionSelected: {
-    backgroundColor: "#89F0CB",
-    borderColor: "#007257",
-    borderWidth: 2,
+  dropdownItem: {
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F0F0",
   },
-  cityOptionText: { fontSize: 16, fontWeight: "600", color: "#4A4A4A" },
-  cityOptionTextSelected: { color: "#007257", fontWeight: "800" },
+  dropdownItemSelected: {
+    backgroundColor: "#E8F8F5",
+  },
+  dropdownItemText: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: "#4A4A4A",
+  },
+  dropdownItemTextSelected: {
+    color: "#007257",
+    fontWeight: "700",
+  },
 });

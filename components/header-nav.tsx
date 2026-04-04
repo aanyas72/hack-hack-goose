@@ -16,7 +16,6 @@ export function HeaderNav({ eggCount }: HeaderNavProps) {
             style={styles.avatarImage}
           />
         </View>
-        <Text style={styles.headerTitle}>Wild Goose Chase</Text>
       </View>
       <View style={styles.eggCounter}>
         <MaterialIcons name="egg" size={16} color="#008B5E" />
@@ -33,14 +32,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: "rgba(255, 251, 255, 0.7)",
+    backgroundColor: "#FFFBFF",
     borderBottomWidth: 1,
     borderBottomColor: "rgba(0, 0, 0, 0.05)",
+    width: "100%",
   },
   headerContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
+    flex: 1,
   },
   headerAvatar: {
     width: 40,

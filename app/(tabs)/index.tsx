@@ -3,7 +3,14 @@ import { useFocusEffect } from "@react-navigation/native";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, SafeAreaView, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  Image,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import MapView, { Callout, Marker } from "react-native-maps";
 import { supabase } from "../../lib/supabase";
 
@@ -124,7 +131,7 @@ export default function MapScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
+    <SafeAreaView style={styles.container}>
       <HeaderNav eggCount={eggUnlockCount} />
       <MapView
         style={styles.map}
@@ -144,6 +151,10 @@ export default function MapScreen() {
               longitude: egg.lng,
             }}
           >
+            <Image
+              source={require("@/assets/images/eggpin2.png")}
+              style={styles.eggMarker}
+            />
             {/* NEW: Added onPress to the Callout. It only triggers the redeem 
               function if they are within 0.31 miles (500 meters).
             */}
@@ -249,5 +260,12 @@ const styles = StyleSheet.create({
   lockedText: {
     color: "#426982",
     fontWeight: "bold",
+  },
+  eggMarker: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    resizeMode: "cover",
+    overflow: "hidden",
   },
 });
