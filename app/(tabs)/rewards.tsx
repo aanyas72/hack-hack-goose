@@ -59,6 +59,9 @@ export default function RewardsScreen() {
   const [shopCards, setShopCards] = useState<ShopCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [eggUnlockCount, setEggUnlockCount] = useState(0);
+  const [redeemedRewards, setRedeemedRewards] = useState<Set<string>>(
+    new Set(),
+  );
 
   useEffect(() => {
     fetchChases();
@@ -82,6 +85,16 @@ export default function RewardsScreen() {
   };
 
   const ClaimedRewardCard = ({ item }: { item: ClaimedReward }) => {
+    const isRedeemed = redeemedRewards.has(item.id);
+
+    const handleRedeemPress = () => {
+      setRedeemedRewards((prev) => new Set([...prev, item.id]));
+      Alert.alert(
+        "Success!",
+        "This reward has been added to your Apple Wallet!",
+      );
+    };
+
     return (
       <View style={[styles.claimedRewardCard, { backgroundColor: item.color }]}>
         <View style={styles.claimedRewardIcon}>
@@ -104,8 +117,22 @@ export default function RewardsScreen() {
             {item.location}
           </Text>
         </View>
-        <Pressable style={styles.redeemButton}>
-          <Text style={styles.redeemButtonText}>Redeem</Text>
+        <Pressable
+          style={[
+            styles.redeemButton,
+            isRedeemed && styles.redeemedButton,
+          ]}
+          onPress={handleRedeemPress}
+          disabled={isRedeemed}
+        >
+          <Text
+            style={[
+              styles.redeemButtonText,
+              isRedeemed && styles.redeemedButtonText,
+            ]}
+          >
+            {isRedeemed ? "✓ Added" : "Redeem"}
+          </Text>
         </Pressable>
       </View>
     );
@@ -366,6 +393,14 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     color: "#383A1A",
+  },
+  redeemedButton: {
+    backgroundColor: "#E8F5E9",
+    borderColor: "#4CAF50",
+    borderWidth: 1,
+  },
+  redeemedButtonText: {
+    color: "#2E7D32",
   },
   shopSection: {
     paddingHorizontal: 24,
