@@ -4,20 +4,19 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-    Alert,
-    Animated,
-    FlatList,
-    Image,
-    SafeAreaView,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  Animated,
+  FlatList,
+  Image,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { supabase } from "../../lib/supabase";
-import { GOOSE_REWARDS } from "./constants";
 
 interface GooseCard {
   id: string;
@@ -305,24 +304,15 @@ export default function ProfileScreen() {
             .from("eggs")
             .select("id, goose_theme, label");
 
-         const gooseCards: GooseCard[] = geesesData.map((goose) => {
+          const gooseCards: GooseCard[] = geesesData.map((goose) => {
             const egg = eggsData?.find((e) => e.id === goose.egg_id);
-            const theme = egg?.goose_theme || "Mystery";
-            const rarity = getRarityFromTheme(theme);
-
-            // 🦆 HACKATHON FIX: Map the business description/label back to the PNG
-            // We search our GOOSE_REWARDS object for a matching key
-            const businessName = egg?.label || "";
-            
-            // If the label matches a key in GOOSE_REWARDS (like "UT Austin Tower"), use that URL.
-            // Otherwise, fallback to what's in the DB.
-            const finalImage = GOOSE_REWARDS[businessName as keyof typeof GOOSE_REWARDS] || goose.asset_url;
+            const rarity = getRarityFromTheme(egg?.goose_theme || "");
 
             return {
               id: goose.id,
-              name: `${theme} Goose`,
+              name: `${egg?.goose_theme || "Mystery"} Goose`,
               description: egg?.label || "An unlocked goose",
-              image: finalImage, // This is now the PNG link!
+              image: goose.asset_url,
               rarity: rarity as any,
             };
           });
