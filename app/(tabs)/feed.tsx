@@ -1,5 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
+import { useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
   FlatList,
@@ -9,12 +10,14 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from "react-native";
 import { supabase } from "../../lib/supabase";
 
 interface Post {
   id: string;
+  userId: string;
   author: string;
   initials: string;
   avatarColor: string;
@@ -36,6 +39,8 @@ export default function FeedScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+  const router = useRouter();
 
   useFocusEffect(
     useCallback(() => {
@@ -113,10 +118,9 @@ export default function FeedScreen() {
         // Build posts from reviews
         const postsData: Post[] = reviews.map((review: any) => ({
           id: review.id,
+          userId: review.user_id,
           author: review.users?.display_name || "Unknown",
-          initials: getInitials(
-            review.users?.display_name || "Unknown User",
-          ),
+          initials: getInitials(review.users?.display_name || "Unknown User"),
           avatarColor: getAvatarColor(),
           location: review.eggs?.label || "Unknown Location",
           rating: review.rating,
@@ -154,7 +158,12 @@ export default function FeedScreen() {
       <View style={styles.postCard}>
         {/* Post Header */}
         <View style={styles.postHeader}>
-          <View style={styles.postUserSection}>
+          <TouchableOpacity
+            style={styles.postUserSection}
+            onPress={() =>
+              router.push(`/user-profile?userId=${item.userId}&from=feed`)
+            }
+          >
             <View
               style={[styles.postAvatar, { backgroundColor: item.avatarColor }]}
             >
@@ -179,7 +188,7 @@ export default function FeedScreen() {
                 <Text style={styles.postLocationName}>{item.location}</Text>
               </Text>
             </View>
-          </View>
+          </TouchableOpacity>
 
           <View style={styles.ratingBadge}>
             <MaterialIcons

@@ -1,5 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
+import { useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
   Alert,
@@ -101,6 +102,8 @@ export default function ProfileScreen() {
   const [activeTab, setActiveTab] = useState<"geese" | "friends">("geese");
   const [friends, setFriends] = useState<Friend[]>([]);
   const [friendsLoading, setFriendsLoading] = useState(false);
+
+  const router = useRouter();
 
   useFocusEffect(
     useCallback(() => {
@@ -519,7 +522,14 @@ export default function ProfileScreen() {
               <FlatList
                 data={friends}
                 renderItem={({ item }) => (
-                  <View style={styles.friendItemContainer}>
+                  <TouchableOpacity
+                    style={styles.friendItemContainer}
+                    onPress={() =>
+                      router.push(
+                        `/user-profile?userId=${item.id}&from=friends`,
+                      )
+                    }
+                  >
                     <View style={styles.friendAvatarContainer}>
                       <View
                         style={[
@@ -547,9 +557,9 @@ export default function ProfileScreen() {
                     <MaterialIcons
                       name="chevron-right"
                       size={24}
-                      color="#ddd"
+                      color="#007257"
                     />
-                  </View>
+                  </TouchableOpacity>
                 )}
                 keyExtractor={(item) => item.id}
                 scrollEnabled={false}
