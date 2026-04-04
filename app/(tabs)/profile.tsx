@@ -1,5 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import React from "react";
+import { useFocusEffect } from "@react-navigation/native";
+import React, { useCallback, useState } from "react";
 import {
   FlatList,
   Image,
@@ -9,6 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { supabase } from "../../lib/supabase";
 
 interface GooseCard {
   id: string;
@@ -17,57 +19,6 @@ interface GooseCard {
   image: string;
   rarity: "common" | "rare" | "epic" | "legendary";
 }
-
-const GOOSE_GALLERY: GooseCard[] = [
-  {
-    id: "1",
-    name: "Veggie Goose",
-    description: "Loves garden greens",
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuAYv-O5Bj66k7QQ1sFz1w_NXHSow8dbgqC2PWAQJbLe8TfDxm4m3RDAhqzsQnkS23UjAGbjdelxV_b_m-HkhR7iKwFsHlPteQsR6vDAqeIfrkVyjTitXNZe5ymTByDGZ_b1Ty1fz8hGQcFMuuPGPff51ZIwDOFyWWt3gxWeRkJ6gnk4HM0Dmgvcwl-kS2GatN4SgJFMYMEewu8k94JBGPSqxqDNfJ_d8shZBS3p6PgCDALx4_qWqcNPnDxXk6ot0KBIQlg-bVLMPQ",
-    rarity: "common",
-  },
-  {
-    id: "2",
-    name: "Coffee Goose",
-    description: "Always caffeinated",
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuCOR1mT27UHXl8ihyF09wnUK5pL_heJGVwC_wdEXafXgbLavBz2GSTRDVrCpKejG1ipylP-FLGWQf2vT-kux19Vle8d6MaKVJ9SJvoJt8F6W5mgYrgoOqL6krpOxW4aMMl1vVuhPDBOcmY_AIh_eC6Z4EEsHCuJdXW5ct_KnVSmfRhhkrsYBp_NZzwImP9DjouzuH2FikIadIPtwPS5ufurOSG9ZzQPVNbzSvzdRutUD9ECdalCw51ecEFR17ZP51axNvv0Y3P9-Q",
-    rarity: "rare",
-  },
-  {
-    id: "3",
-    name: "Staten Island Goose",
-    description: "Tough exterior",
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuDRF7S5ZwqdRgLYwCIb1Vb_j42KTF230s1ajSsmSnYvkr0u8zKrgVsx6fB_cfe6vYpkMd6WmrbKWeUv5tXj-CvF0BoHBEwLdL3_CfLQFavB2Q9ZqGo0olOXGLw_XzmpCW-npwhhprp79BpRzrAG_z4Gib63Y9zq13j_ZSioV0yYRaSdhP5AmLwZnRQwiZgFVqOw1_cddaZx8m7oebtY6Etn7FU_upVqR-jGmAjcDhx5b5VWiMM3i8mOa4XJYYf3sQ-ahcfyV_9KKA",
-    rarity: "epic",
-  },
-  {
-    id: "4",
-    name: "Neon Goose",
-    description: "Glowing reviews",
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuCkYLHIzgVr0-LHj7zBhV-ykJzYQc9AtqBo0dbFrsWXi1chWHiVQ-QYnMzp3-yu2YpnSnEoTUOkYNUMjV5SdQHmHWSFGEP5JsGR62LP4Lid5FG6oJ1iqHtFLaOndcAxIerOUWk9BvOIVZ_RA0Ks925QOYHXTsLtl21goZ-wI6tLYMc_mZHd0KJtCVWc-clu66X-XvR0pbdYOWlfHerbNZm5yjdEXPFFaB-AWLfEZ5889Aft0drRmPuNSIK1s6_TZukjqLcYUwIf_g",
-    rarity: "legendary",
-  },
-  {
-    id: "5",
-    name: "Beach Goose",
-    description: "Sun seeker",
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuBKrDeOxoMtzR1t04gNQZUoFuTc2-PM9vUO3QVM6ZA84FJJ8Bp2MJ4Im81KsBwGWcqCw6g-WQv3Bn5JC9pytwjE10bT0p_bR60ur_6_yRA00CyUlOFk-yhO0OWo7IXDgE_u06R3afDdMfHJ3wZ5-cdODV1D2-EWyfOvpl-xH1IREU8hTRute-Bw5-F-Wg3Xo49grSkJUXqZkbe1T2Mv_McYLLXEZ1FmwuFPkw9pVqQZ4DUk95bSRMAcEd3ww5HXIUPhlBiN0jWBkQ",
-    rarity: "rare",
-  },
-  {
-    id: "6",
-    name: "Mountain Goose",
-    description: "Peak performer",
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuB001Wn2fs7vNxTd9khblFX6wqWirnP_d9uL9Rg6pUuwDW5TbefYeMwWUHvBEw_gTkkYNVc2w3IpjE8zlz727C7q_MXfKP7aiSU_bM4J7UBV_E2qiCIfJ2AA10pfHzZvyCNYIys0WwL2LyfX5E7x9ZXmmuJupKs9uX5St2b03crZ0zip_OVR_PJXrWLGYdq_hTWzW_cvX2gypiDqWbrjoWSe_B2C5fqSOis7OLNIB96uS1ZvAtRkYpzzl1IeJISMo77mD1mUn0fZw",
-    rarity: "common",
-  },
-];
 
 const getRarityColor = (rarity: string) => {
   switch (rarity) {
@@ -99,7 +50,117 @@ const getRarityBadgeColor = (rarity: string) => {
   }
 };
 
+const getRarityFromTheme = (theme: string): string => {
+  const rarityMap: { [key: string]: string } = {
+    common: "common",
+    rare: "rare",
+    epic: "epic",
+    legendary: "legendary",
+    Coffee: "rare",
+    Food: "epic",
+    Mystery: "legendary",
+    Startup: "common",
+    University: "common",
+  };
+  return rarityMap[theme] || "common";
+};
+
 export default function ProfileScreen() {
+  const [geese, setGeese] = useState<GooseCard[]>([]);
+  const [userData, setUserData] = useState<any>(null);
+  const [eggUnlockCount, setEggUnlockCount] = useState(0);
+  const [friendCount, setFriendCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchProfileData();
+    }, []),
+  );
+
+  const fetchProfileData = async () => {
+    try {
+      setLoading(true);
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
+      // Fetch user data
+      const { data: userData } = await supabase
+        .from("users")
+        .select("*")
+        .eq("id", user.id)
+        .single();
+
+      if (userData) {
+        setUserData(userData);
+      }
+
+      // Fetch egg unlock count
+      const { count: eggCount } = await supabase
+        .from("egg_unlocks")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id);
+
+      setEggUnlockCount(eggCount || 0);
+
+      // Fetch friend count
+      const { count: friendCountResult } = await supabase
+        .from("friendships")
+        .select("id", { count: "exact", head: true })
+        .or(`user_id_a.eq.${user.id},user_id_b.eq.${user.id}`);
+
+      setFriendCount(friendCountResult || 0);
+
+      // Fetch geese from gallery (ordered by display_order)
+      const { data: galleryData } = await supabase
+        .from("gallery")
+        .select("goose_id")
+        .eq("user_id", user.id)
+        .order("display_order", { ascending: true });
+
+      if (galleryData && galleryData.length > 0) {
+        const gooseIds = galleryData.map((g) => g.goose_id);
+
+        const { data: geesesData } = await supabase
+          .from("geese")
+          .select("id, asset_url, egg_id")
+          .in("id", gooseIds);
+
+        if (geesesData) {
+          // Fetch egg info for theme/goose_theme
+          const { data: eggsData } = await supabase
+            .from("eggs")
+            .select("id, goose_theme, label");
+
+          const gooseCards: GooseCard[] = geesesData.map((goose) => {
+            const egg = eggsData?.find((e) => e.id === goose.egg_id);
+            const rarity = getRarityFromTheme(egg?.goose_theme || "");
+
+            return {
+              id: goose.id,
+              name: `${egg?.goose_theme || "Mystery"} Goose`,
+              description: egg?.label || "An unlocked goose",
+              image: goose.asset_url,
+              rarity: rarity as any,
+            };
+          });
+
+          setGeese(gooseCards);
+        }
+      }
+    } catch (err) {
+      console.error("Error fetching profile data:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const GooseCard = ({ item }: { item: GooseCard }) => {
     const rarityColor = getRarityColor(item.rarity);
     const badgeColor = getRarityBadgeColor(item.rarity);
@@ -137,7 +198,7 @@ export default function ProfileScreen() {
           <Text style={styles.headerTitle}>Wild Goose Chase</Text>
           <View style={styles.eggCounter}>
             <MaterialIcons name="egg" size={16} color="#008B5E" />
-            <Text style={styles.eggCountText}>128 Eggs</Text>
+            <Text style={styles.eggCountText}>{eggUnlockCount} Geese</Text>
           </View>
         </View>
 
@@ -155,22 +216,26 @@ export default function ProfileScreen() {
 
         {/* Profile Header Card */}
         <View style={styles.profileCard}>
-          <Text style={styles.profileName}>Lily Chen</Text>
+          <Text style={styles.profileName}>
+            {userData?.display_name || "Goose Hunter"}
+          </Text>
 
           {/* Stats Row */}
           <View style={styles.statsContainer}>
             <View style={styles.statItem}>
-              <Text style={styles.statValue}>42</Text>
-              <Text style={styles.statLabel}>Eggs</Text>
+              <Text style={styles.statValue}>{eggUnlockCount}</Text>
+              <Text style={styles.statLabel}>Geese</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statItem}>
-              <Text style={styles.statValue}>1,280</Text>
+              <Text style={styles.statValue}>
+                {userData?.total_points || 0}
+              </Text>
               <Text style={styles.statLabel}>Points</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statItem}>
-              <Text style={styles.statValue}>15</Text>
+              <Text style={styles.statValue}>{friendCount}</Text>
               <Text style={styles.statLabel}>Friends</Text>
             </View>
           </View>
@@ -181,19 +246,29 @@ export default function ProfileScreen() {
           <View style={styles.galleryHeader}>
             <Text style={styles.galleryTitle}>Goose Gallery</Text>
             <View style={styles.collectedBadge}>
-              <Text style={styles.collectedText}>24 / 150 Collected</Text>
+              <Text style={styles.collectedText}>
+                {geese.length} / 150 Collected
+              </Text>
             </View>
           </View>
 
-          <FlatList
-            data={GOOSE_GALLERY}
-            renderItem={({ item }) => <GooseCard item={item} />}
-            keyExtractor={(item) => item.id}
-            numColumns={2}
-            scrollEnabled={false}
-            columnWrapperStyle={styles.gooseGrid}
-            contentContainerStyle={{ gap: 16 }}
-          />
+          {geese.length > 0 ? (
+            <FlatList
+              data={geese}
+              renderItem={({ item }) => <GooseCard item={item} />}
+              keyExtractor={(item) => item.id}
+              numColumns={2}
+              scrollEnabled={false}
+              columnWrapperStyle={styles.gooseGrid}
+              contentContainerStyle={{ gap: 16 }}
+            />
+          ) : (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyText}>
+                No geese yet. Go hunt some eggs to unlock your geese!
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* Spacing for bottom nav */}
@@ -397,5 +472,16 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "500",
     color: "#656743",
+  },
+  emptyState: {
+    paddingVertical: 40,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyText: {
+    fontSize: 16,
+    color: "#656743",
+    textAlign: "center",
+    fontWeight: "500",
   },
 });
