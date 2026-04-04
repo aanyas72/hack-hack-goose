@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View, Text } from 'react-native';
-import MapView, { Marker, Callout } from 'react-native-maps'; // <-- FIX 1: Added Callout import
+import { StyleSheet, View, Text, Alert } from 'react-native';
+import MapView, { Marker, Callout } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { supabase } from '../../lib/supabase';
 
@@ -11,28 +11,24 @@ export default function MapScreen() {
 
   useEffect(() => {
     (async () => {
-      // 1. Ask for location permission
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
         setErrorMsg('Permission to access location was denied');
         return;
       }
 
-      // 2. Get current location
       const currentLocation = await Location.getCurrentPositionAsync({});
       setLocation(currentLocation);
 
-      // 3. Fetch nearby eggs based on that location
       fetchNearbyEggs(currentLocation.coords.latitude, currentLocation.coords.longitude);
     })();
   }, []);
 
   const fetchNearbyEggs = async (userLat: number, userLng: number) => {
-    // Call the custom PostGIS SQL function we created
     const { data, error } = await supabase.rpc('get_nearby_eggs', {
       p_lat: userLat,
       p_lng: userLng,
-      p_radius_m: 10000, // 10,000 meters (~6 miles) radius so we can see them all
+      p_radius_m: 10000, 
     });
 
     if (error) {
@@ -40,6 +36,16 @@ export default function MapScreen() {
     } else if (data) {
       setEggs(data);
     }
+  };
+
+  // NEW: The function that runs when they successfully click a redeemable goose
+  const handleRedeem = (egg: any) => {
+    Alert.alert(
+      "Goose Unlocked! 🎉", 
+      `You successfully redeemed the ${egg.goose_theme} goose from ${egg.biz_name}!`,
+      [{ text: "Awesome!" }]
+    );
+    // You can add your Supabase 'insert into egg_unlocks' logic right here later!
   };
 
   if (errorMsg) {
@@ -70,16 +76,32 @@ export default function MapScreen() {
               longitude: egg.lng,
             }}
           >
-            {/* Custom Pop-up Bubble */}
-            <Callout tooltip>
-  <View style={styles.calloutContainer}>
-    <Text style={styles.calloutTitle}>{egg.biz_name}</Text>
-    <Text style={styles.calloutDescription}>{egg.biz_description}</Text>
-    <Text style={styles.calloutMeta}>
-      🪿 {egg.goose_theme} • {egg.distance_miles} miles away
-    </Text>
-  </View>
-</Callout>
+            {/* NEW: Added onPress to the Callout. It only triggers the redeem 
+              function if they are within 0.31 miles (500 meters).
+            */}
+            <Callout 
+              tooltip 
+              onPress={() => egg.distance_miles <= 0.31 ? handleRedeem(egg) : null}
+            >
+              <View style={styles.calloutContainer}>
+                <Text style={styles.calloutTitle}>{egg.biz_name}</Text>
+                <Text style={styles.calloutDescription}>{egg.biz_description}</Text>
+                <Text style={styles.calloutMeta}>
+                  🪿 {egg.goose_theme} • {egg.distance_miles} miles away
+                </Text>
+
+                {/* NEW: Conditional UI for the Redeem Button */}
+                {egg.distance_miles <= 0.31 ? (
+                  <View style={styles.redeemButton}>
+                    <Text style={styles.redeemText}>🔓 Tap to Redeem Goose!</Text>
+                  </View>
+                ) : (
+                  <View style={styles.lockedButton}>
+                    <Text style={styles.lockedText}>🔒 Get within 500m to redeem</Text>
+                  </View>
+                )}
+              </View>
+            </Callout>
           </Marker>
         ))}
       </MapView>
@@ -87,7 +109,6 @@ export default function MapScreen() {
   );
 }
 
-// FIX 3: Added all the missing Callout styles down here
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -126,5 +147,27 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#888',
     fontWeight: '600',
+    marginBottom: 10, // Added margin to space out the button
+  },
+  // NEW: Styles for the unlock/locked buttons
+  redeemButton: {
+    backgroundColor: '#4CAF50', // Nice green color
+    paddingVertical: 8,
+    borderRadius: 6,
+    alignItems: 'center',
+  },
+  redeemText: {
+    color: 'white',
+    fontWeight: 'bold',
+  },
+  lockedButton: {
+    backgroundColor: '#E0E0E0', // Grayed out color
+    paddingVertical: 8,
+    borderRadius: 6,
+    alignItems: 'center',
+  },
+  lockedText: {
+    color: '#757575',
+    fontWeight: 'bold',
   },
 });
