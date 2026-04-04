@@ -583,11 +583,12 @@ language plpgsql
 security definer
 as $$
 begin
-  insert into public.users (id, display_name, username)
+  insert into public.users (id, display_name, username, city)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data->>'full_name', 'Goose Hunter'),
-    coalesce(new.raw_user_meta_data->>'username', 'user_' || substr(new.id::text, 1, 8))
+    coalesce(new.raw_user_meta_data->>'display_name', new.raw_user_meta_data->>'full_name', 'Goose Hunter'),
+    coalesce(new.raw_user_meta_data->>'username', 'user_' || substr(new.id::text, 1, 8)),
+    new.raw_user_meta_data->>'city'
   );
   return new;
 end;
