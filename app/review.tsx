@@ -1,9 +1,10 @@
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   Image,
   SafeAreaView,
   ScrollView,
@@ -17,12 +18,11 @@ import { supabase } from "../lib/supabase";
 
 // Mapping of goose themes to asset URLs
 const GOOSE_THEME_ASSETS: { [key: string]: string } = {
-  Coffee: "https://api.dicebear.com/7.x/bottts/png?seed=barista&scale=80",
-  Startup: "https://api.dicebear.com/7.x/bottts/png?seed=tech&scale=80",
-  Food: "https://api.dicebear.com/7.x/bottts/png?seed=taco&scale=80",
-  University:
-    "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/tower.png",
-  Mystery: "https://api.dicebear.com/7.x/bottts/png?seed=gold&scale=80",
+  "Plant-Based Sushi": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/15.png",
+  "Sweet Tooth": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/8.png",
+  "Taco Chef": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/6.png",
+  "Pizza Party": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/14.png",
+  "University": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/tower.png",
 };
 
 const getGooseAssetUrl = (theme: string): string => {
@@ -44,6 +44,10 @@ export default function ReviewScreen() {
   const [totalPoints, setTotalPoints] = useState(0);
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [imageLoading, setImageLoading] = useState(false);
+
+  // Hatch Animation State
+  const [hasHatched, setHasHatched] = useState(false);
+  const hatchAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     fetchEggUnlockPoints();
@@ -70,6 +74,15 @@ export default function ReviewScreen() {
     } catch (err) {
       console.error("Error fetching unlock points:", err);
     }
+  };
+
+  const handleHatch = () => {
+    setHasHatched(true);
+    Animated.spring(hatchAnim, {
+      toValue: 1,
+      friction: 4,
+      useNativeDriver: true,
+    }).start();
   };
 
   const requestCameraPermissions = async () => {
@@ -288,10 +301,25 @@ export default function ReviewScreen() {
           </View>
 
           <View style={styles.content}>
-            <Text style={styles.gooseInfo}>
-              You redeemed the {parsedEgg.goose_theme} goose from{" "}
-              {parsedEgg.biz_name}!
-            </Text>
+            {/* The Hatch Interaction */}
+            <View style={styles.hatchSection}>
+              {!hasHatched ? (
+                <TouchableOpacity style={styles.eggContainer} onPress={handleHatch}>
+                  <Animated.Text style={styles.eggEmoji}>🥚</Animated.Text>
+                  <Text style={styles.hatchPrompt}>Tap to hatch your egg!</Text>
+                </TouchableOpacity>
+              ) : (
+                <Animated.View style={[styles.gooseReveal, { transform: [{ scale: hatchAnim }] }]}>
+                  <Image 
+                    source={{ uri: getGooseAssetUrl(parsedEgg.goose_theme) }} 
+                    style={styles.hatchedGooseImage} 
+                  />
+                  <Text style={styles.gooseDiscoveryText}>
+                    You found the {parsedEgg.goose_theme} Goose at {parsedEgg.biz_name}!
+                  </Text>
+                </Animated.View>
+              )}
+            </View>
 
             {/* Points Breakdown */}
             <View style={styles.pointsSection}>
@@ -462,12 +490,39 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
   },
-  gooseInfo: {
-    fontSize: 16,
-    textAlign: "center",
-    marginBottom: 24,
-    color: "#383A1A",
-    fontWeight: "600",
+  hatchSection: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: 30,
+    minHeight: 200,
+  },
+  eggContainer: {
+    alignItems: 'center',
+  },
+  eggEmoji: {
+    fontSize: 80,
+    marginBottom: 10,
+  },
+  hatchPrompt: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#007257',
+    textTransform: 'uppercase',
+  },
+  gooseReveal: {
+    alignItems: 'center',
+  },
+  hatchedGooseImage: {
+    width: 180,
+    height: 180,
+    resizeMode: 'contain',
+    marginBottom: 15,
+  },
+  gooseDiscoveryText: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#383A1A',
+    textAlign: 'center',
   },
   pointsSection: {
     marginBottom: 28,
