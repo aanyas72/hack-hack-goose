@@ -21,6 +21,26 @@ interface GooseCard {
   rarity: "common" | "rare" | "epic" | "legendary";
 }
 
+interface Friend {
+  id: string;
+  username: string;
+  display_name: string;
+}
+
+const FRIEND_AVATAR_COLORS = [
+  "#89F0CB",
+  "#FEB2B9",
+  "#B8DFFD",
+  "#FFF8E1",
+  "#FFB3BA",
+];
+
+const getRandomColor = (): string => {
+  return FRIEND_AVATAR_COLORS[
+    Math.floor(Math.random() * FRIEND_AVATAR_COLORS.length)
+  ];
+};
+
 const getRarityColor = (rarity: string) => {
   switch (rarity) {
     case "common":
@@ -74,6 +94,9 @@ export default function UserProfileScreen() {
   const [eggUnlockCount, setEggUnlockCount] = useState(0);
   const [friendCount, setFriendCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<"geese" | "friends">("geese");
+  const [friends, setFriends] = useState<Friend[]>([]);
+  const [friendsLoading, setFriendsLoading] = useState(false);
 
   useEffect(() => {
     if (userId) {
@@ -111,6 +134,9 @@ export default function UserProfileScreen() {
         .or(`user_id_a.eq.${id},user_id_b.eq.${id}`);
 
       setFriendCount(friendCountResult || 0);
+
+      // Fetch friends list
+      await fetchFriendsList(id);
 
       // Fetch geese from gallery (ordered by display_order)
       const { data: galleryData } = await supabase
@@ -153,6 +179,50 @@ export default function UserProfileScreen() {
       console.error("Error fetching user profile data:", err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchFriendsList = async (userId: string) => {
+    try {
+      setFriendsLoading(true);
+
+      // Get all friendships for this user
+      const { data: friendships } = await supabase
+        .from("friendships")
+        .select("user_id_a, user_id_b")
+        .or(`user_id_a.eq.${userId},user_id_b.eq.${userId}`);
+
+      if (!friendships) {
+        setFriends([]);
+        setFriendsLoading(false);
+        return;
+      }
+
+      // Extract friend IDs
+      const friendIds = friendships.map((f) =>
+        f.user_id_a === userId ? f.user_id_b : f.user_id_a,
+      );
+
+      if (friendIds.length === 0) {
+        setFriends([]);
+        setFriendsLoading(false);
+        return;
+      }
+
+      // Fetch friend user data
+      const { data: friendsData } = await supabase
+        .from("users")
+        .select("id, username, display_name")
+        .in("id", friendIds)
+        .order("display_name", { ascending: true });
+
+      if (friendsData) {
+        setFriends(friendsData);
+      }
+    } catch (err) {
+      console.error("Error fetching friends list:", err);
+    } finally {
+      setFriendsLoading(false);
     }
   };
 
@@ -237,33 +307,143 @@ export default function UserProfileScreen() {
           </View>
         </View>
 
-        {/* Goose Gallery Section */}
-        <View style={styles.gallerySection}>
-          <View style={styles.galleryHeader}>
-            <Text style={styles.galleryTitle}>Goose Gallery</Text>
-            <View style={styles.collectedBadge}>
-              <Text style={styles.collectedText}>
-                {geese.length} / 150 Collected
-              </Text>
-            </View>
-          </View>
-
-          {geese.length > 0 ? (
-            <FlatList
-              data={geese}
-              renderItem={({ item }) => <GooseCard item={item} />}
-              keyExtractor={(item) => item.id}
-              numColumns={2}
-              scrollEnabled={false}
-              columnWrapperStyle={styles.gooseGrid}
-              contentContainerStyle={{ gap: 16 }}
+        {/* Tab Switcher */}
+        <View style={styles.tabContainer}>
+          <TouchableOpacity
+            style={[
+              styles.tabButton,
+              activeTab === "geese" && styles.tabButtonActive,
+            ]}
+            onPress={() => setActiveTab("geese")}
+          >
+            <MaterialIcons
+              name="pets"
+              size={20}
+              color={activeTab === "geese" ? "#007257" : "#999"}
+              style={{ marginRight: 8 }}
             />
-          ) : (
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyText}>No geese yet.</Text>
-            </View>
-          )}
+            <Text
+              style={[
+                styles.tabText,
+                activeTab === "geese" && styles.tabTextActive,
+              ]}
+            >
+              Geese
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.tabButton,
+              activeTab === "friends" && styles.tabButtonActive,
+            ]}
+            onPress={() => setActiveTab("friends")}
+          >
+            <MaterialIcons
+              name="group"
+              size={20}
+              color={activeTab === "friends" ? "#007257" : "#999"}
+              style={{ marginRight: 8 }}
+            />
+            <Text
+              style={[
+                styles.tabText,
+                activeTab === "friends" && styles.tabTextActive,
+              ]}
+            >
+              Friends ({friendCount})
+            </Text>
+          </TouchableOpacity>
         </View>
+
+        {/* Goose Gallery Section */}
+        {activeTab === "geese" && (
+          <View style={styles.gallerySection}>
+            <View style={styles.galleryHeader}>
+              <Text style={styles.galleryTitle}>Goose Gallery</Text>
+              <View style={styles.collectedBadge}>
+                <Text style={styles.collectedText}>
+                  {geese.length} / 150 Collected
+                </Text>
+              </View>
+            </View>
+
+            {geese.length > 0 ? (
+              <FlatList
+                data={geese}
+                renderItem={({ item }) => <GooseCard item={item} />}
+                keyExtractor={(item) => item.id}
+                numColumns={2}
+                scrollEnabled={false}
+                columnWrapperStyle={styles.gooseGrid}
+                contentContainerStyle={{ gap: 16 }}
+              />
+            ) : (
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyText}>No geese yet.</Text>
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* Friends List Section */}
+        {activeTab === "friends" && (
+          <View style={styles.friendsListSection}>
+            {friendsLoading ? (
+              <View style={styles.loadingContainer}>
+                <Text style={styles.loadingText}>Loading friends...</Text>
+              </View>
+            ) : friends.length > 0 ? (
+              <FlatList
+                data={friends}
+                renderItem={({ item }) => (
+                  <View style={styles.friendItemContainer}>
+                    <View style={styles.friendAvatarContainer}>
+                      <View
+                        style={[
+                          styles.friendAvatar,
+                          { backgroundColor: getRandomColor() },
+                        ]}
+                      >
+                        <Text style={styles.friendAvatarText}>
+                          {item.display_name
+                            .split(" ")
+                            .map((n) => n[0])
+                            .join("")
+                            .toUpperCase()}
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.friendInfoContainer}>
+                      <Text style={styles.friendDisplayName}>
+                        {item.display_name}
+                      </Text>
+                      <Text style={styles.friendUsername}>
+                        @{item.username}
+                      </Text>
+                    </View>
+                    <MaterialIcons
+                      name="chevron-right"
+                      size={24}
+                      color="#007257"
+                    />
+                  </View>
+                )}
+                keyExtractor={(item) => item.id}
+                scrollEnabled={false}
+                contentContainerStyle={{ gap: 0 }}
+              />
+            ) : (
+              <View style={styles.emptyFriendsContainer}>
+                <MaterialIcons name="people-outline" size={48} color="#ccc" />
+                <Text style={styles.emptyFriendsText}>No friends yet</Text>
+                <Text style={styles.emptyFriendsSubtext}>
+                  This user has no friends yet
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
 
         {/* Spacing for bottom nav */}
         <View style={{ height: 100 }} />
@@ -445,5 +625,95 @@ const styles = StyleSheet.create({
   loadingText: {
     fontSize: 16,
     color: "#666",
+  },
+  tabContainer: {
+    flexDirection: "row",
+    marginTop: 20,
+    marginHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#efefef",
+    gap: 0,
+  },
+  tabButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 12,
+    borderBottomWidth: 3,
+    borderBottomColor: "transparent",
+  },
+  tabButtonActive: {
+    borderBottomColor: "#007257",
+  },
+  tabText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#999",
+  },
+  tabTextActive: {
+    color: "#007257",
+  },
+  friendsListSection: {
+    paddingHorizontal: 0,
+    marginTop: 16,
+  },
+  friendItemContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f0f0f0",
+  },
+  friendAvatarContainer: {
+    marginRight: 12,
+  },
+  friendAvatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  friendAvatarText: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#fff",
+  },
+  friendInfoContainer: {
+    flex: 1,
+    justifyContent: "center",
+  },
+  friendDisplayName: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#333",
+    marginBottom: 2,
+  },
+  friendUsername: {
+    fontSize: 13,
+    color: "#999",
+  },
+  emptyFriendsContainer: {
+    paddingVertical: 40,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyFriendsText: {
+    fontSize: 16,
+    color: "#999",
+    marginTop: 12,
+    fontWeight: "600",
+  },
+  emptyFriendsSubtext: {
+    fontSize: 14,
+    color: "#ccc",
+    marginTop: 4,
   },
 });
