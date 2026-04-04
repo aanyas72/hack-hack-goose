@@ -1,3 +1,4 @@
+import { HeaderNav } from "@/components/header-nav";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import React, { useCallback, useEffect, useState } from "react";
@@ -15,7 +16,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { WebView } from 'react-native-webview';
+import { WebView } from "react-native-webview";
 import { supabase } from "../../lib/supabase";
 
 interface ShopCard {
@@ -221,23 +222,11 @@ export default function RewardsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
+      <HeaderNav eggCount={eggUnlockCount} />
       <ScrollView
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <View style={styles.headerAvatar}>
-            <Image
-              source={require("@/assets/images/logo.png")}
-              style={styles.avatarImage}
-            />
-          </View>
-          <View style={styles.eggCounter}>
-            <MaterialIcons name="egg" size={16} color="#008B5E" />
-            <Text style={styles.eggCountText}>{eggUnlockCount} Eggs</Text>
-          </View>
-        </View>
-
         <View style={styles.claimedSection}>
           <View style={styles.claimedHeader}>
             <View>
@@ -328,47 +317,6 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: 20,
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(0, 0, 0, 0.05)",
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: "900",
-    color: "#007257",
-    letterSpacing: -0.5,
-  },
-  eggCounter: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  eggCountText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#008B5E",
-  },
-  headerAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#89F0CB",
-    justifyContent: "center",
-    alignItems: "center",
-    overflow: "hidden",
-    borderWidth: 2,
-    borderColor: "rgba(0, 114, 87, 0.2)",
-  },
-  avatarImage: {
-    width: "100%",
-    height: "100%",
-    resizeMode: "cover",
   },
   claimedSection: {
     paddingHorizontal: 24,

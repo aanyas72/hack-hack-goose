@@ -1,7 +1,9 @@
+import { HeaderNav } from "@/components/header-nav";
+import { useFocusEffect } from "@react-navigation/native";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Alert, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import MapView, { Callout, Marker } from "react-native-maps";
 import { supabase } from "../../lib/supabase";
 
@@ -11,6 +13,7 @@ export default function MapScreen() {
     null,
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [eggUnlockCount, setEggUnlockCount] = useState(0);
   const router = useRouter();
 
   useEffect(() => {
@@ -30,6 +33,30 @@ export default function MapScreen() {
       );
     })();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchEggUnlockCount();
+    }, []),
+  );
+
+  const fetchEggUnlockCount = async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { count: eggCount } = await supabase
+        .from("egg_unlocks")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id);
+
+      setEggUnlockCount(eggCount || 0);
+    } catch (err) {
+      console.error("Error fetching egg count:", err);
+    }
+  };
 
   const fetchNearbyEggs = async (userLat: number, userLng: number) => {
     const { data, error } = await supabase.rpc("get_nearby_eggs", {
@@ -88,14 +115,17 @@ export default function MapScreen() {
 
   if (errorMsg) {
     return (
-      <View style={styles.center}>
-        <Text>{errorMsg}</Text>
-      </View>
+      <SafeAreaView style={styles.container}>
+        <View style={styles.center}>
+          <Text>{errorMsg}</Text>
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
+      <HeaderNav eggCount={eggUnlockCount} />
       <MapView
         style={styles.map}
         showsUserLocation={true}
@@ -151,7 +181,7 @@ export default function MapScreen() {
           </Marker>
         ))}
       </MapView>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -160,8 +190,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   map: {
+    flex: 1,
     width: "100%",
-    height: "100%",
   },
   center: {
     flex: 1,

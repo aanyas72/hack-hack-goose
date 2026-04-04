@@ -1,3 +1,4 @@
+import { HeaderNav } from "@/components/header-nav";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
@@ -245,20 +246,7 @@ export default function FeedScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerAvatar}>
-          <Image
-            source={require("@/assets/images/logo.png")}
-            style={styles.avatarImage}
-          />
-        </View>
-        <View style={styles.eggCounter}>
-          <MaterialIcons name="egg" size={16} color="#008B5E" />
-          <Text style={styles.eggCountText}>{eggUnlockCount} Eggs</Text>
-        </View>
-      </View>
-
+      <HeaderNav eggCount={eggUnlockCount} />
       <ScrollView
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
@@ -304,48 +292,6 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: "rgba(255, 251, 255, 0.7)",
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(0, 0, 0, 0.05)",
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: "800",
-    color: "#007257",
-    letterSpacing: -0.5,
-  },
-  headerAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#89F0CB",
-    justifyContent: "center",
-    alignItems: "center",
-    overflow: "hidden",
-    borderWidth: 2,
-    borderColor: "rgba(0, 114, 87, 0.2)",
-  },
-  avatarImage: {
-    width: "100%",
-    height: "100%",
-    resizeMode: "cover",
-  },
-  eggCounter: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  eggCountText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#008B5E",
   },
   pageHeader: {
     paddingHorizontal: 24,
