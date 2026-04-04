@@ -7,6 +7,7 @@ import {
   FlatList,
   Image,
   Linking,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,6 +15,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { WebView } from 'react-native-webview';
 import { supabase } from "../../lib/supabase";
 
 interface ShopCard {
@@ -60,6 +62,10 @@ export default function RewardsScreen() {
   const [loading, setLoading] = useState(true);
   const [eggUnlockCount, setEggUnlockCount] = useState(0);
 
+  // WebView Modal State
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedShopName, setSelectedShopName] = useState("");
+
   useFocusEffect(
     useCallback(() => {
       fetchEggCount();
@@ -84,36 +90,6 @@ export default function RewardsScreen() {
     } catch (err) {
       console.error("Error fetching egg count:", err);
     }
-  };
-
-  const ClaimedRewardCard = ({ item }: { item: ClaimedReward }) => {
-    return (
-      <View style={[styles.claimedRewardCard, { backgroundColor: item.color }]}>
-        <View style={styles.claimedRewardIcon}>
-          <MaterialIcons
-            name={item.icon as any}
-            size={28}
-            color={item.textColor}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.claimedRewardTitle, { color: item.textColor }]}>
-            {item.title}
-          </Text>
-          <Text
-            style={[
-              styles.claimedRewardLocation,
-              { color: item.textColor, opacity: 0.8 },
-            ]}
-          >
-            {item.location}
-          </Text>
-        </View>
-        <Pressable style={styles.redeemButton}>
-          <Text style={styles.redeemButtonText}>Redeem</Text>
-        </Pressable>
-      </View>
-    );
   };
 
   const fetchChases = async () => {
@@ -153,6 +129,45 @@ export default function RewardsScreen() {
     });
   };
 
+  // Handler for opening the WebView
+  const handleSeeReviews = (shopName: string) => {
+    setSelectedShopName(shopName);
+    setModalVisible(true);
+  };
+
+  // Dynamically generate Yelp URL
+  const yelpUrl = `https://www.yelp.com/search?find_desc=${encodeURIComponent(selectedShopName)}&find_loc=Austin,+TX`;
+
+  const ClaimedRewardCard = ({ item }: { item: ClaimedReward }) => {
+    return (
+      <View style={[styles.claimedRewardCard, { backgroundColor: item.color }]}>
+        <View style={styles.claimedRewardIcon}>
+          <MaterialIcons
+            name={item.icon as any}
+            size={28}
+            color={item.textColor}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.claimedRewardTitle, { color: item.textColor }]}>
+            {item.title}
+          </Text>
+          <Text
+            style={[
+              styles.claimedRewardLocation,
+              { color: item.textColor, opacity: 0.8 },
+            ]}
+          >
+            {item.location}
+          </Text>
+        </View>
+        <Pressable style={styles.redeemButton}>
+          <Text style={styles.redeemButtonText}>Redeem</Text>
+        </Pressable>
+      </View>
+    );
+  };
+
   const ShopCardComponent = ({ item }: { item: ShopCard }) => (
     <View style={styles.shopCard}>
       <View style={styles.shopCardImageContainer}>
@@ -186,7 +201,7 @@ export default function RewardsScreen() {
         <View style={styles.shopCardActions}>
           <Pressable
             style={styles.reviewButton}
-            onPress={() => Alert.alert("Reviews", "Review system coming soon!")}
+            onPress={() => handleSeeReviews(item.displayName)}
           >
             <MaterialIcons name="edit-note" size={16} color="#FFFFFF" />
             <Text style={styles.reviewButtonText}>See Reviews</Text>
@@ -267,6 +282,41 @@ export default function RewardsScreen() {
 
         <View style={{ height: 100 }} />
       </ScrollView>
+
+      {/* WebView Modal */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={modalVisible}
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{selectedShopName} on Yelp</Text>
+              <Pressable
+                onPress={() => setModalVisible(false)}
+                style={styles.closeButton}
+              >
+                <MaterialIcons name="close" size={24} color="#1A1A1A" />
+              </Pressable>
+            </View>
+
+            <WebView
+              source={{ uri: yelpUrl }}
+              style={styles.webview}
+              startInLoadingState={true}
+              renderLoading={() => (
+                <ActivityIndicator
+                  size="large"
+                  color="#007257"
+                  style={styles.webviewLoader}
+                />
+              )}
+            />
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -504,5 +554,46 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     color: "#295169",
+  },
+  // Modal & WebView Styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "flex-end",
+  },
+  modalContent: {
+    backgroundColor: "#FFFBFF",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    height: "85%",
+    overflow: "hidden",
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0,0,0,0.05)",
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: "#1A1A1A",
+  },
+  closeButton: {
+    padding: 8,
+    backgroundColor: "rgba(0, 0, 0, 0.05)",
+    borderRadius: 20,
+  },
+  webview: {
+    flex: 1,
+    width: "100%",
+  },
+  webviewLoader: {
+    position: "absolute",
+    top: "50%",
+    left: "50%",
+    transform: [{ translateX: -18 }, { translateY: -18 }],
   },
 });
