@@ -106,7 +106,7 @@ export default function ProfileScreen() {
   const [friendsLoading, setFriendsLoading] = useState(false);
 
   // Duck animation
-  const duckPosition = useRef(new Animated.Value(800)).current;
+  const duckPosition = useRef(new Animated.Value(100)).current;
 
   const router = useRouter();
 
@@ -122,11 +122,11 @@ export default function ProfileScreen() {
         Animated.sequence([
           Animated.timing(duckPosition, {
             toValue: -600,
-            duration: 16000,
+            duration: 12000,
             useNativeDriver: true,
           }),
           Animated.timing(duckPosition, {
-            toValue: 800,
+            toValue: 100,
             duration: 0,
             useNativeDriver: true,
           }),
@@ -137,7 +137,7 @@ export default function ProfileScreen() {
     startDuckAnimation();
 
     return () => {
-      duckPosition.setValue(800);
+      duckPosition.setValue(100);
     };
   }, []);
 
