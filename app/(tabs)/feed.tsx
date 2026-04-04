@@ -341,14 +341,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    backgroundColor: "rgba(137, 240, 203, 0.2)",
-    borderRadius: 12,
   },
   eggCountText: {
-    fontSize: 12,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "600",
     color: "#008B5E",
   },
   pageHeader: {

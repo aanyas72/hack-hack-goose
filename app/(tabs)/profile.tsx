@@ -1,9 +1,10 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
+  Animated,
   FlatList,
   Image,
   SafeAreaView,
@@ -103,6 +104,9 @@ export default function ProfileScreen() {
   const [friends, setFriends] = useState<Friend[]>([]);
   const [friendsLoading, setFriendsLoading] = useState(false);
 
+  // Duck animation
+  const duckPosition = useRef(new Animated.Value(800)).current;
+
   const router = useRouter();
 
   useFocusEffect(
@@ -110,6 +114,31 @@ export default function ProfileScreen() {
       fetchProfileData();
     }, []),
   );
+
+  useEffect(() => {
+    const startDuckAnimation = () => {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(duckPosition, {
+            toValue: -600,
+            duration: 8000,
+            useNativeDriver: true,
+          }),
+          Animated.timing(duckPosition, {
+            toValue: 800,
+            duration: 0,
+            useNativeDriver: true,
+          }),
+        ]),
+      ).start();
+    };
+
+    startDuckAnimation();
+
+    return () => {
+      duckPosition.setValue(800);
+    };
+  }, []);
 
   const searchUsers = async (query: string) => {
     if (query.length === 0) {
@@ -339,6 +368,15 @@ export default function ProfileScreen() {
 
         {/* Hero Pond Section */}
         <View style={styles.heroPond}>
+          <Animated.Image
+            source={require("@/assets/images/ducks2.png")}
+            style={[
+              styles.duckAnimation,
+              {
+                transform: [{ translateX: duckPosition }],
+              },
+            ]}
+          />
           <View style={styles.heroContent}></View>
         </View>
 
@@ -652,6 +690,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-around",
     paddingHorizontal: 16,
     paddingBottom: 40,
+  },
+  duckAnimation: {
+    position: "absolute",
+    width: 600,
+    height: 225,
+    resizeMode: "contain",
+    top: 50,
   },
   pondImage: {
     width: 120,
