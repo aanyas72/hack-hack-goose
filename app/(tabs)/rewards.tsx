@@ -139,8 +139,8 @@ export default function RewardsScreen() {
   };
 
   const handleGoOnChase = (shopName: string) => {
-    const query = encodeURIComponent(`${shopName}, Austin, TX`);
-    const url = `https://www.google.com/maps/search/?api=1&query=${query}`;
+    const query = encodeURIComponent(shopName);
+    const url = `https://www.google.com/maps/search/${query}+Austin+TX`;
 
     Linking.openURL(url).catch((err) => {
       console.error("An error occurred", err);

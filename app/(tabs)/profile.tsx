@@ -4,20 +4,19 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-    Alert,
-    Animated,
-    FlatList,
-    Image,
-    SafeAreaView,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  Animated,
+  FlatList,
+  Image,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { supabase } from "../../lib/supabase";
-import { GOOSE_REWARDS } from "./constants";
 
 interface GooseCard {
   id: string;
@@ -291,13 +290,13 @@ export default function ProfileScreen() {
         .select("id, goose_theme, label");
 
       // 🦆 THE PNG MAPPER
-      const GOOSE_PNG_MAP: Record<string, string> = {
-        "Plant-Based Sushi": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/nori.png",
-        "Sweet Tooth": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/amys.png",
-        "Taco Chef": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/torchys.png",
-        "Pizza Party": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/allday.png",
-        "University": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/tower.png",
-      };
+   const GOOSE_PNG_MAP: Record<string, string> = {
+          "Plant-Based Sushi": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/nori.png",
+          "Sweet Tooth": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/amys.png",
+          "Taco Chef": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/torchys.png",
+          "Pizza Party": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/allday.png",
+          "University": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/tower.png",
+        };
 
       const gooseCards: GooseCard[] = geesesData.map((goose) => {
         const egg = eggsData?.find((e) => e.id === goose.egg_id);
@@ -324,7 +323,6 @@ export default function ProfileScreen() {
     setLoading(false);
   }
 };
-
   const GooseCard = ({ item }: { item: GooseCard }) => {
     const rarityColor = getRarityColor(item.rarity);
     const badgeColor = getRarityBadgeColor(item.rarity);

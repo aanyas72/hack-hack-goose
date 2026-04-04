@@ -20,7 +20,8 @@ const GOOSE_THEME_ASSETS: { [key: string]: string } = {
   Coffee: "https://api.dicebear.com/7.x/bottts/png?seed=barista&scale=80",
   Startup: "https://api.dicebear.com/7.x/bottts/png?seed=tech&scale=80",
   Food: "https://api.dicebear.com/7.x/bottts/png?seed=taco&scale=80",
-  University: "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/tower.png",
+  University:
+    "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/tower.png",
   Mystery: "https://api.dicebear.com/7.x/bottts/png?seed=gold&scale=80",
 };
 
