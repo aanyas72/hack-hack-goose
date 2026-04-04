@@ -2,6 +2,8 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -38,17 +40,24 @@ export default function ReviewModal() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.overlay}>
-        {/* Close Button */}
-        <Pressable style={styles.closeButton} onPress={handleClose}>
-          <MaterialIcons name="close" size={28} color="#383A1A" />
-        </Pressable>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.keyboardView}
+      >
+        <View style={styles.overlay}>
+          {/* Close Button */}
+          <Pressable style={styles.closeButton} onPress={handleClose}>
+            <MaterialIcons name="close" size={28} color="#383A1A" />
+          </Pressable>
 
-        {/* Modal Content */}
-        <ScrollView
-          style={styles.modalContent}
-          showsVerticalScrollIndicator={false}
-        >
+          {/* Modal Content */}
+          <ScrollView
+            style={styles.modalContent}
+            showsVerticalScrollIndicator={false}
+            scrollEnabled={true}
+            bounces={true}
+            contentContainerStyle={styles.scrollContent}
+          >
           {/* Title */}
           <View style={styles.titleSection}>
             <Text style={styles.modalTitle}>Share Your Review</Text>
@@ -112,6 +121,7 @@ export default function ReviewModal() {
           <View style={{ height: 20 }} />
         </ScrollView>
       </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -122,13 +132,19 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.5)",
     justifyContent: "flex-end",
   },
+  keyboardView: {
+    flex: 1,
+    justifyContent: "flex-end",
+  },
   overlay: {
+    flex: 1,
     maxHeight: "90%",
     backgroundColor: "#FFFBFF",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingTop: 16,
     position: "relative",
+    display: "flex",
   },
   closeButton: {
     position: "absolute",
@@ -138,8 +154,11 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   modalContent: {
+    flex: 1,
     paddingHorizontal: 24,
     paddingTop: 40,
+  },
+  scrollContent: {
     paddingBottom: 24,
   },
   titleSection: {
