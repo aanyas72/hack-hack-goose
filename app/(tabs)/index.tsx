@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, Text } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import MapView, { Marker, Callout } from 'react-native-maps'; // <-- FIX 1: Added Callout import
 import * as Location from 'expo-location';
 import { supabase } from '../../lib/supabase';
 
@@ -69,15 +69,25 @@ export default function MapScreen() {
               latitude: egg.lat,
               longitude: egg.lng,
             }}
-            title={egg.label}
-            description={`Duck Theme: ${egg.duck_theme} • ${Math.round(egg.distance_m)}m away`}
-          />
+          >
+            {/* Custom Pop-up Bubble */}
+            <Callout tooltip>
+  <View style={styles.calloutContainer}>
+    <Text style={styles.calloutTitle}>{egg.biz_name}</Text>
+    <Text style={styles.calloutDescription}>{egg.biz_description}</Text>
+    <Text style={styles.calloutMeta}>
+      🪿 {egg.goose_theme} • {egg.distance_miles} miles away
+    </Text>
+  </View>
+</Callout>
+          </Marker>
         ))}
       </MapView>
     </View>
   );
 }
 
+// FIX 3: Added all the missing Callout styles down here
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -90,5 +100,31 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  calloutContainer: {
+    backgroundColor: 'white',
+    borderRadius: 8,
+    padding: 12,
+    width: 250,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  calloutTitle: {
+    fontWeight: 'bold',
+    fontSize: 16,
+    marginBottom: 4,
+  },
+  calloutDescription: {
+    fontSize: 14,
+    color: '#444',
+    marginBottom: 8,
+  },
+  calloutMeta: {
+    fontSize: 12,
+    color: '#888',
+    fontWeight: '600',
   },
 });
