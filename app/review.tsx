@@ -48,7 +48,7 @@ export default function ReviewScreen() {
 
       if (data && data.points) {
         setBasePoints(data.points);
-        setTotalPoints(data.points * 2); // base + 2x bonus
+        setTotalPoints(data.points); // only base points initially
       }
     } catch (err) {
       console.error("Error fetching unlock points:", err);
@@ -235,7 +235,7 @@ export default function ReviewScreen() {
 
       Alert.alert(
         "Success",
-        `Review submitted! You earned ${totalPoints} points (${basePoints} base + ${basePoints} bonus).\n\nYour new goose has been added to your gallery!`,
+        `Review submitted! You earned ${totalPoints + basePoints} points (${basePoints} base + ${basePoints} bonus).\n\nYour new goose has been added to your gallery!`,
       );
       router.back();
     } catch (err) {
@@ -247,6 +247,10 @@ export default function ReviewScreen() {
   };
 
   const handleSkip = () => {
+    Alert.alert(
+      "Review Skipped",
+      `You earned ${basePoints} points from redeeming the egg.\n\nYou could have earned ${basePoints * 2} points if you left a review!`,
+    );
     router.back();
   };
 
@@ -290,17 +294,10 @@ export default function ReviewScreen() {
                   <View>
                     <Text style={styles.pointsLabel}>Review Bonus</Text>
                     <Text style={styles.pointsDescription}>
-                      2x points for review
+                      +{basePoints} if you review
                     </Text>
                   </View>
-                  <Text style={styles.pointsValue}>{basePoints}</Text>
-                </View>
-
-                <View style={styles.pointsDivider} />
-
-                <View style={styles.pointsRow}>
-                  <Text style={styles.totalLabel}>Total Points</Text>
-                  <Text style={styles.totalValue}>{totalPoints}</Text>
+                  <Text style={styles.pointsValue}>+{basePoints}</Text>
                 </View>
               </View>
 
