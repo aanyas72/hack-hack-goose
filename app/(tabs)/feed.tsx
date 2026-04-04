@@ -36,6 +36,163 @@ const AVATAR_TEXT_COLORS = {
   "#B8DFFD": "#133E56",
 };
 
+const MOCK_POSTS: Post[] = [
+  {
+    id: "1",
+    userId: "user1",
+    author: "Sarah Chen",
+    initials: "SC",
+    avatarColor: "#89F0CB",
+    location: "UT Austin Tower",
+    rating: 5,
+    image:
+      "https://news.utexas.edu/wp-content/uploads/2018/10/tower_from_the_north_with_trees_2014672.jpg",
+    caption: "Amazing views from the tower! Perfect spot for a study break.",
+    likes: 42,
+    liked: false,
+  },
+  {
+    id: "2",
+    userId: "user2",
+    author: "Marcus Johnson",
+    initials: "MJ",
+    avatarColor: "#FEB2B9",
+    location: "Congress Avenue Bridge",
+    rating: 4,
+    image:
+      "https://guidetoaustinarchitecture.com/wp-content/uploads/2020/05/ann-w-richards-congress-ave-bridge.jpg",
+    caption: "Watched the sunset here yesterday. So peaceful and beautiful!",
+    likes: 28,
+    liked: false,
+  },
+  {
+    id: "3",
+    userId: "user3",
+    author: "Emily Rodriguez",
+    initials: "ER",
+    avatarColor: "#B8DFFD",
+    location: "Lady Bird Lake",
+    rating: 5,
+    image:
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRfGHEDLQ2QP18I9h4w2xeNtuLQdQUJFPmf4w&s",
+    caption: "Great walk around the lake today! Saw some cool wildlife.",
+    likes: 35,
+    liked: false,
+  },
+  {
+    id: "4",
+    userId: "user4",
+    author: "Alex Kim",
+    initials: "AK",
+    avatarColor: "#89F0CB",
+    location: "Zilker Park",
+    rating: 5,
+    image:
+      "https://assets.simpleviewinc.com/simpleview/image/upload/c_limit,h_1200,q_75,w_1200/v1/clients/austin/Zilker_Park_Lifestyle_Credit_Ryan_Kyte_Lifetime_Usage_65926b40-20e5-49c5-afcc-844467a87c4e.jpg",
+    caption: "Parks in Austin are so well maintained. Love this place!",
+    likes: 51,
+    liked: false,
+  },
+  {
+    id: "5",
+    userId: "user5",
+    author: "Jessica Lee",
+    initials: "JL",
+    avatarColor: "#FEB2B9",
+    location: "Barton Springs Pool",
+    rating: 4,
+    image:
+      "https://austin.widen.net/content/f758065b-131e-4e29-a88d-23638c6c5d85/web/Barton-Springs-Pool34.jpg?w=900&itok=Drq6rhxX",
+    caption: "Crystal clear water today! Perfect summer spot.",
+    likes: 64,
+    liked: false,
+  },
+  {
+    id: "6",
+    userId: "user6",
+    author: "David Park",
+    initials: "DP",
+    avatarColor: "#B8DFFD",
+    location: "Mount Bonnell",
+    rating: 5,
+    image:
+      "https://assets.simpleviewinc.com/simpleview/image/upload/c_limit,h_1200,q_75,w_1200/v1/clients/austin/Mount_Bonnell_Austin_Parks_and_Recreation_Department_2__5a3feb3c-76c8-4d5b-b8c1-3fb75a1d6e7e.jpg",
+    caption: "Best hiking trail in Austin with incredible city views!",
+    likes: 73,
+    liked: false,
+  },
+  {
+    id: "7",
+    userId: "user7",
+    author: "Rachel White",
+    initials: "RW",
+    avatarColor: "#89F0CB",
+    location: "South Congress Bridge",
+    rating: 4,
+    image:
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSwL4JaMv_2S1CW3uwf7rl4y76QeB6Hv0KthQ&s",
+    caption: "Great food and vibes on Congress Ave! Highly recommend.",
+    likes: 45,
+    liked: false,
+  },
+  {
+    id: "8",
+    userId: "user8",
+    author: "Tom Santos",
+    initials: "TS",
+    avatarColor: "#FEB2B9",
+    location: "Mayfield Park",
+    rating: 5,
+    image:
+      "https://mayfieldpark.org/wp-content/uploads/2024/03/about_mayfield.jpg",
+    caption: "Hidden gem! Beautiful gardens and peacocks roaming around.",
+    likes: 58,
+    liked: false,
+  },
+  {
+    id: "9",
+    userId: "user9",
+    author: "Lisa Zhang",
+    initials: "LZ",
+    avatarColor: "#B8DFFD",
+    location: "Pennybacker Bridge",
+    rating: 5,
+    image:
+      "https://www.austintenantadvisors.com/wp-content/uploads/2020/04/pennybacker-bridge-austin-tx.jpg",
+    caption: "Iconic Austin spot! The bridge looks amazing at sunset.",
+    likes: 82,
+    liked: false,
+  },
+  {
+    id: "10",
+    userId: "user10",
+    author: "James Wilson",
+    initials: "JW",
+    avatarColor: "#89F0CB",
+    location: "Greenbelt Park",
+    rating: 4,
+    image:
+      "https://legacyparks.org/wp-content/uploads/2020/04/Bicentennial-Greenbelt-Park-0035.jpg",
+    caption: "Great trails and waterfalls! Austin nature is amazing.",
+    likes: 39,
+    liked: false,
+  },
+  {
+    id: "11",
+    userId: "user11",
+    author: "Sophie Martin",
+    initials: "SM",
+    avatarColor: "#FEB2B9",
+    location: "Enchanted Rock",
+    rating: 5,
+    image:
+      "https://www.visitfredericksburgtx.com/imager/files_idss_com/C518/images/listings/Enchanted-Rock-State-Natural-Area-1_e45adf5f6bc0c5c2a30a39868f44eab6.jpg",
+    caption: "Worth the drive! Epic vistas and stunning granite formations.",
+    likes: 67,
+    liked: false,
+  },
+];
+
 export default function FeedScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -72,6 +229,8 @@ export default function FeedScreen() {
       } = await supabase.auth.getUser();
 
       if (!user) {
+        // Use mock data if no user
+        setPosts(MOCK_POSTS);
         setLoading(false);
         return;
       }
@@ -100,7 +259,8 @@ export default function FeedScreen() {
       }
 
       if (friendIds.length === 0) {
-        setPosts([]);
+        // Use mock data if no friends
+        setPosts(MOCK_POSTS);
         setLoading(false);
         return;
       }
@@ -124,7 +284,7 @@ export default function FeedScreen() {
         .order("submitted_at", { ascending: false })
         .limit(50);
 
-      if (reviews) {
+      if (reviews && reviews.length > 0) {
         // Build posts from reviews
         const postsData: Post[] = reviews.map((review: any) => ({
           id: review.id,
@@ -141,9 +301,14 @@ export default function FeedScreen() {
           liked: false,
         }));
         setPosts(postsData);
+      } else {
+        // Use mock data if no reviews found
+        setPosts(MOCK_POSTS);
       }
     } catch (err) {
       console.error("Error fetching friends reviews:", err);
+      // Use mock data on error
+      setPosts(MOCK_POSTS);
     } finally {
       setLoading(false);
     }

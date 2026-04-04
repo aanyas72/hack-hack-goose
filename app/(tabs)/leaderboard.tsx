@@ -48,7 +48,6 @@ const getAvatarColor = (username: string) => {
 };
 
 const MAJOR_US_CITIES = [
-  "New York City",
   "Los Angeles",
   "Chicago",
   "Houston",
@@ -81,7 +80,7 @@ interface LeaderboardItem {
 
 export default function LeaderboardScreen() {
   const [activeTab, setActiveTab] = useState<"friends" | "city">("friends");
-  const [selectedCity, setSelectedCity] = useState<string | null>("New York");
+  const [selectedCity, setSelectedCity] = useState<string | null>("Austin");
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const [friendsData, setFriendsData] = useState<LeaderboardItem[]>([]);

@@ -239,90 +239,97 @@ export default function ProfileScreen() {
     }
   };
 
- const fetchProfileData = async () => {
-  try {
-    setLoading(true);
-    const { data: { user } } = await supabase.auth.getUser();
+  const fetchProfileData = async () => {
+    try {
+      setLoading(true);
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-    if (!user) {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
+      setCurrentUserId(user.id);
+      await fetchFriendsList(user.id);
+
+      const { data: userData } = await supabase
+        .from("users")
+        .select("*")
+        .eq("id", user.id)
+        .single();
+
+      if (userData) {
+        setUserData(userData);
+      }
+
+      // 1. Fetch counts
+      const { count: eggCount } = await supabase
+        .from("egg_unlocks")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id);
+
+      setEggUnlockCount(eggCount || 0);
+
+      const { count: friendCountResult } = await supabase
+        .from("friendships")
+        .select("id", { count: "exact", head: true })
+        .or(`user_id_a.eq.${user.id},user_id_b.eq.${user.id}`);
+
+      setFriendCount(friendCountResult || 0);
+
+      // 2. Fetch the Geese Bob actually owns
+      const { data: geesesData } = await supabase
+        .from("geese")
+        .select("id, asset_url, egg_id")
+        .eq("user_id", user.id);
+
+      if (geesesData) {
+        // 3. Fetch theme info from the eggs table
+        const { data: eggsData } = await supabase
+          .from("eggs")
+          .select("id, goose_theme, label");
+
+        // 🦆 THE PNG MAPPER
+        const GOOSE_PNG_MAP: Record<string, string> = {
+          "Plant-Based Sushi":
+            "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/nori.png",
+          "Sweet Tooth":
+            "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/amys.png",
+          "Taco Chef":
+            "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/torchys.png",
+          "Pizza Party":
+            "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/allday.png",
+          University:
+            "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/tower.png",
+        };
+
+        const gooseCards: GooseCard[] = geesesData.map((goose) => {
+          const egg = eggsData?.find((e) => e.id === goose.egg_id);
+          const theme = egg?.goose_theme || "Mystery";
+          const rarity = getRarityFromTheme(theme);
+
+          // Check the map for a PNG, otherwise use the asset_url from DB
+          const finalImage = GOOSE_PNG_MAP[theme] || goose.asset_url;
+
+          return {
+            id: goose.id,
+            name: `${theme} Goose`,
+            description: egg?.label || "An unlocked goose",
+            image: finalImage,
+            rarity: rarity as any,
+          };
+        });
+
+        setGeese(gooseCards);
+      }
+    } catch (err) {
+      console.error("Error fetching profile data:", err);
+    } finally {
       setLoading(false);
-      return;
     }
-
-    setCurrentUserId(user.id);
-    await fetchFriendsList(user.id);
-
-    const { data: userData } = await supabase
-      .from("users")
-      .select("*")
-      .eq("id", user.id)
-      .single();
-
-    if (userData) {
-      setUserData(userData);
-    }
-
-    // 1. Fetch counts
-    const { count: eggCount } = await supabase
-      .from("egg_unlocks")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id);
-
-    setEggUnlockCount(eggCount || 0);
-
-    const { count: friendCountResult } = await supabase
-      .from("friendships")
-      .select("id", { count: "exact", head: true })
-      .or(`user_id_a.eq.${user.id},user_id_b.eq.${user.id}`);
-
-    setFriendCount(friendCountResult || 0);
-
-    // 2. Fetch the Geese Bob actually owns
-    const { data: geesesData } = await supabase
-      .from("geese")
-      .select("id, asset_url, egg_id")
-      .eq("user_id", user.id);
-
-    if (geesesData) {
-      // 3. Fetch theme info from the eggs table
-      const { data: eggsData } = await supabase
-        .from("eggs")
-        .select("id, goose_theme, label");
-
-      // 🦆 THE PNG MAPPER
-   const GOOSE_PNG_MAP: Record<string, string> = {
-          "Plant-Based Sushi": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/nori.png",
-          "Sweet Tooth": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/amys.png",
-          "Taco Chef": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/torchys.png",
-          "Pizza Party": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/allday.png",
-          "University": "https://ubjcrggzdzdfktsvbgww.supabase.co/storage/v1/object/public/duck-assets/tower.png",
-        };
-
-      const gooseCards: GooseCard[] = geesesData.map((goose) => {
-        const egg = eggsData?.find((e) => e.id === goose.egg_id);
-        const theme = egg?.goose_theme || "Mystery";
-        const rarity = getRarityFromTheme(theme);
-
-        // Check the map for a PNG, otherwise use the asset_url from DB
-        const finalImage = GOOSE_PNG_MAP[theme] || goose.asset_url;
-
-        return {
-          id: goose.id,
-          name: `${theme} Goose`,
-          description: egg?.label || "An unlocked goose",
-          image: finalImage,
-          rarity: rarity as any,
-        };
-      });
-
-      setGeese(gooseCards);
-    }
-  } catch (err) {
-    console.error("Error fetching profile data:", err);
-  } finally {
-    setLoading(false);
-  }
-};
+  };
   const GooseCard = ({ item }: { item: GooseCard }) => {
     const rarityColor = getRarityColor(item.rarity);
     const badgeColor = getRarityBadgeColor(item.rarity);
@@ -520,7 +527,7 @@ export default function ProfileScreen() {
                 numColumns={2}
                 scrollEnabled={false}
                 columnWrapperStyle={styles.gooseGrid}
-                contentContainerStyle={{ gap: 16 }}
+                contentContainerStyle={styles.gooseListContent}
               />
             ) : (
               <View style={styles.emptyState}>
@@ -735,6 +742,11 @@ const styles = StyleSheet.create({
   },
   gooseGrid: {
     gap: 16,
+    flex: 1,
+  },
+  gooseListContent: {
+    gap: 16,
+    paddingBottom: 16,
   },
   gooseCard: {
     flex: 1,
@@ -750,7 +762,7 @@ const styles = StyleSheet.create({
   },
   gooseImage: {
     width: "100%",
-    height: 140,
+    height: 200,
     borderRadius: 8,
   },
   rarityBadge: {

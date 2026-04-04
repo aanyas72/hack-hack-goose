@@ -7,15 +7,15 @@ import {
   FlatList,
   Image,
   Linking,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
-  Modal, // Add Modal
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { WebView } from 'react-native-webview'; // Ensure this is installed
+import { WebView } from "react-native-webview"; // Ensure this is installed
 import { supabase } from "../../lib/supabase";
 
 interface ShopCard {
@@ -61,7 +61,9 @@ export default function RewardsScreen() {
   const [shopCards, setShopCards] = useState<ShopCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [eggUnlockCount, setEggUnlockCount] = useState(0);
-  const [redeemedRewards, setRedeemedRewards] = useState<Set<string>>(new Set());
+  const [redeemedRewards, setRedeemedRewards] = useState<Set<string>>(
+    new Set(),
+  );
 
   // Restore Modal State
   const [modalVisible, setModalVisible] = useState(false);
@@ -74,7 +76,9 @@ export default function RewardsScreen() {
 
   const fetchEggUnlockCount = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) return;
       const { count: eggCount } = await supabase
         .from("egg_unlocks")
@@ -84,6 +88,57 @@ export default function RewardsScreen() {
     } catch (err) {
       console.error("Error fetching egg unlock count:", err);
     }
+  };
+
+  const ClaimedRewardCard = ({ item }: { item: ClaimedReward }) => {
+    const isRedeemed = redeemedRewards.has(item.id);
+
+    const handleRedeemPress = () => {
+      setRedeemedRewards((prev) => new Set([...prev, item.id]));
+      Alert.alert(
+        "Success!",
+        "This reward has been added to your Apple Wallet!",
+      );
+    };
+
+    return (
+      <View style={[styles.claimedRewardCard, { backgroundColor: item.color }]}>
+        <View style={styles.claimedRewardIcon}>
+          <MaterialIcons
+            name={item.icon as any}
+            size={28}
+            color={item.textColor}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.claimedRewardTitle, { color: item.textColor }]}>
+            {item.title}
+          </Text>
+          <Text
+            style={[
+              styles.claimedRewardLocation,
+              { color: item.textColor, opacity: 0.8 },
+            ]}
+          >
+            {item.location}
+          </Text>
+        </View>
+        <Pressable
+          style={[styles.redeemButton, isRedeemed && styles.redeemedButton]}
+          onPress={handleRedeemPress}
+          disabled={isRedeemed}
+        >
+          <Text
+            style={[
+              styles.redeemButtonText,
+              isRedeemed && styles.redeemedButtonText,
+            ]}
+          >
+            {isRedeemed ? "✓ Added" : "Redeem"}
+          </Text>
+        </Pressable>
+      </View>
+    );
   };
 
   const fetchChases = async () => {
@@ -116,7 +171,9 @@ export default function RewardsScreen() {
   const handleGoOnChase = (shopName: string) => {
     const query = encodeURIComponent(shopName);
     const url = `http://maps.google.com/?q=${query}+Austin+TX`;
-    Linking.openURL(url).catch(() => Alert.alert("Error", "Could not open maps."));
+    Linking.openURL(url).catch(() =>
+      Alert.alert("Error", "Could not open maps."),
+    );
   };
 
   // Restore Review Handler
@@ -127,47 +184,36 @@ export default function RewardsScreen() {
 
   const yelpUrl = `https://www.yelp.com/search?find_desc=${encodeURIComponent(selectedShopName)}&find_loc=Austin,+TX`;
 
-  const ClaimedRewardCard = ({ item }: { item: ClaimedReward }) => {
-    const isRedeemed = redeemedRewards.has(item.id);
-    return (
-      <View style={[styles.claimedRewardCard, { backgroundColor: item.color }]}>
-        <View style={styles.claimedRewardIcon}><MaterialIcons name={item.icon as any} size={28} color={item.textColor} /></View>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.claimedRewardTitle, { color: item.textColor }]}>{item.title}</Text>
-          <Text style={[styles.claimedRewardLocation, { color: item.textColor, opacity: 0.8 }]}>{item.location}</Text>
-        </View>
-        <Pressable
-          style={[styles.redeemButton, isRedeemed && styles.redeemedButton]}
-          onPress={() => {
-            setRedeemedRewards((prev) => new Set([...prev, item.id]));
-            Alert.alert("Success!", "Added to Apple Wallet!");
-          }}
-          disabled={isRedeemed}
-        >
-          <Text style={[styles.redeemButtonText, isRedeemed && styles.redeemedButtonText]}>{isRedeemed ? "✓ Added" : "Redeem"}</Text>
-        </Pressable>
-      </View>
-    );
-  };
-
   const ShopCardComponent = ({ item }: { item: ShopCard }) => (
     <View style={styles.shopCard}>
       <View style={styles.shopCardImageContainer}>
         <Image source={{ uri: item.asset_url }} style={styles.shopCardImage} />
-        <View style={styles.shopBadge}><Text style={styles.shopBadgeText}>{item.badge}</Text></View>
+        <View style={styles.shopBadge}>
+          <Text style={styles.shopBadgeText}>{item.badge}</Text>
+        </View>
       </View>
       <View style={styles.shopCardContent}>
         <View style={styles.shopCardHeader}>
           <Text style={styles.shopCardName}>{item.displayName}</Text>
-          <Text style={[styles.shopCardPoints, { color: item.color }]}>{item.points} Points</Text>
+          <Text style={[styles.shopCardPoints, { color: item.color }]}>
+            {item.points} Points
+          </Text>
         </View>
-        <Text style={styles.shopCardDescription} numberOfLines={2}>{item.description}</Text>
+        <Text style={styles.shopCardDescription} numberOfLines={2}>
+          {item.description}
+        </Text>
         <View style={styles.shopCardActions}>
-          <Pressable style={styles.reviewButton} onPress={() => handleSeeReviews(item.displayName)}>
+          <Pressable
+            style={styles.reviewButton}
+            onPress={() => handleSeeReviews(item.displayName)}
+          >
             <MaterialIcons name="edit-note" size={16} color="#FFFFFF" />
             <Text style={styles.reviewButtonText}>See Reviews</Text>
           </Pressable>
-          <Pressable style={styles.questButton} onPress={() => handleGoOnChase(item.displayName)}>
+          <Pressable
+            style={styles.questButton}
+            onPress={() => handleGoOnChase(item.displayName)}
+          >
             <MaterialIcons name="explore" size={16} color="#295169" />
             <Text style={styles.questButtonText}>Go on Chase</Text>
           </Pressable>
@@ -179,13 +225,18 @@ export default function RewardsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       <HeaderNav eggCount={eggUnlockCount} />
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+      >
         {/* ... (Rewards Section remains same) */}
         <View style={styles.claimedSection}>
           <View style={styles.claimedHeader}>
             <View>
               <Text style={styles.claimedTitle}>Rewards</Text>
-              <Text style={styles.claimedSubtitle}>Use these before they expire!</Text>
+              <Text style={styles.claimedSubtitle}>
+                Use these before they expire!
+              </Text>
             </View>
           </View>
           <View style={styles.claimedRewardsGrid}>
@@ -197,8 +248,12 @@ export default function RewardsScreen() {
 
         <View style={styles.shopSection}>
           <Text style={styles.shopTitle}>Goose Chases</Text>
-          <Text style={styles.shopSubtitle}>Embark on goose chases near you!</Text>
-          {loading ? <ActivityIndicator size="large" color="#007257" /> : (
+          <Text style={styles.shopSubtitle}>
+            Embark on goose chases near you!
+          </Text>
+          {loading ? (
+            <ActivityIndicator size="large" color="#007257" />
+          ) : (
             <FlatList
               data={shopCards}
               renderItem={({ item }) => <ShopCardComponent item={item} />}
@@ -222,15 +277,24 @@ export default function RewardsScreen() {
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{selectedShopName} on Yelp</Text>
-              <Pressable onPress={() => setModalVisible(false)} style={styles.closeButton}>
+              <Pressable
+                onPress={() => setModalVisible(false)}
+                style={styles.closeButton}
+              >
                 <MaterialIcons name="close" size={24} color="#1A1A1A" />
               </Pressable>
             </View>
-            <WebView 
-              source={{ uri: yelpUrl }} 
-              style={{ flex: 1 }} 
+            <WebView
+              source={{ uri: yelpUrl }}
+              style={{ flex: 1 }}
               startInLoadingState={true}
-              renderLoading={() => <ActivityIndicator color="#007257" size="large" style={styles.webviewLoader} />}
+              renderLoading={() => (
+                <ActivityIndicator
+                  color="#007257"
+                  size="large"
+                  style={styles.webviewLoader}
+                />
+              )}
             />
           </View>
         </View>
